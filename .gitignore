@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+datos/cdn/
+datos/catalogo_*.json
+datos/iconos/
+datos/version_actual.json
+.tmp/
+BRIEF-*.md
+datos/wiki/
+datos/builds/

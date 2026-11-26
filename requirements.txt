@@ -1,0 +1,7 @@
+ortools==9.12.4544
+fastapi==0.115.6
+uvicorn==0.34.0
+numpy>=1.26
+# solo para tests
+pytest==8.3.4
+httpx==0.28.1

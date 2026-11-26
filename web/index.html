@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fragua · Optimizador de equipo para Wakfu</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 20h24l-3 5H7z' fill='%23f59e0b'/%3E%3Cpath d='M9 8h14l-2 9H11z' fill='%23fbbf24'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="cabecera">
+  <div class="marca">
+    <svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><path d="M4 20h24l-3 5H7z" fill="#f59e0b"/><path d="M9 8h14l-2 9H11z" fill="#fbbf24"/><path d="M14 3h4v5h-4z" fill="#fde68a"/></svg>
+    <div><h1>Fragua</h1><p>Optimizador de equipo para Wakfu</p></div>
+  </div>
+  <div class="cabecera-der">
+    <button class="chip-datos" id="btnDatos" title="Estado de los datos del juego">Datos…</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ======================= PANEL IZQUIERDO ======================= -->
+  <aside class="panel" id="panelPersonaje">
+    <h2>Tu personaje</h2>
+
+    <label class="etq">Clase</label>
+    <div class="clase-sel">
+      <img id="iconoClase" alt="" class="icono-clase">
+      <select id="selClase"></select>
+    </div>
+    <p class="ayuda" id="ayudaClase"></p>
+
+    <div class="etq fila-esp"><span>Elementos</span><span id="contElementos" class="tenue"></span></div>
+    <div class="elementos" id="elementos"></div>
+    <p class="ayuda" id="ayudaElementos"></p>
+
+    <label class="etq">Rol</label>
+    <div class="segmentado" id="segRol"></div>
+    <label class="etq">Estilo de combate</label>
+    <div class="segmentado" id="segEstilo"></div>
+    <label class="etq">Prioridad</label>
+    <div class="segmentado" id="segPrioridad"></div>
+    <p class="ayuda" id="ayudaPrioridad"></p>
+    <label class="etq">Enfoque</label>
+    <div class="segmentado" id="segModo"></div>
+
+    <label class="etq">Modo de optimización</label>
+    <div class="modos">
+      <button class="modo activo" data-opti="0"><b>Mejor set</b><span>Objetos + características</span></button>
+      <button class="modo" data-opti="1"><b>Set opti</b><span>+ engarces y sublimaciones</span></button>
+    </div>
+    <div id="opcionesOpti" class="caja oculto">
+      <label class="check"><input type="checkbox" id="chkBlancos"> Permitir engarces blancos (óptimo teórico)</label>
+      <div class="fila-esp"><span class="etq-peq">Pergamino máximo</span>
+        <div class="segmentado mini" id="segPergamino"></div></div>
+      <div class="fila-esp"><span class="etq-peq">Arquetipo</span>
+        <select id="selArquetipo" class="mini-sel">
+          <option value="auto">Automático (prueba ambos)</option>
+          <option value="estandar">Estándar</option>
+          <option value="elemental">Elemental puro</option>
+        </select></div>
+    </div>
+
+    <label class="etq">Lo que debe tener el build (totales)</label>
+    <div class="minimos" id="minimos"></div>
+    <p class="ayuda">Vacío = sin mínimo. Los totales incluyen la base (6 PA, 3 PM, 6 PW), la rama Mayor y las sublimaciones permanentes.</p>
+
+    <label class="check"><input type="checkbox" id="chkReliquia" checked> Permitir reliquia</label>
+    <label class="check"><input type="checkbox" id="chkEpico" checked> Permitir épico</label>
+
+    <details class="avanzado">
+      <summary>Opciones avanzadas</summary>
+      <div class="fila-esp"><span class="etq-peq">Puntos extra por rama</span><input type="number" id="numExtra" min="0" max="10" value="0" class="num"></div>
+      <div class="fila-esp"><span class="etq-peq">Golpes por la espalda (%)</span><input type="number" id="numEspalda" min="0" max="100" placeholder="auto" class="num"></div>
+      <div class="fila-esp"><span class="etq-peq">Tiempo con PV &lt; 50 % (%)</span><input type="number" id="numBerserker" min="0" max="100" placeholder="10" class="num"></div>
+      <div class="fila-esp"><span class="etq-peq">Daño indirecto (%)</span><input type="number" id="numIndirecto" min="0" max="100" value="0" class="num"></div>
+      <div class="fila-esp"><span class="etq-peq">Tiempo máximo (s)</span><input type="number" id="numTiempo" min="3" max="90" placeholder="auto" class="num"></div>
+      <label class="check"><input type="checkbox" id="chkOcultos"> Incluir objetos ocultos de la enciclopedia</label>
+      <div id="listaFijados"></div>
+    </details>
+  </aside>
+
+  <!-- ======================= PRINCIPAL ======================= -->
+  <main class="principal">
+    <section class="barra-nivel panel">
+      <div class="nivel-izq">
+        <span class="etq">Nivel</span>
+        <input type="range" id="rngNivel" min="1" max="245" value="200">
+        <input type="number" id="numNivel" min="1" max="245" value="200" class="num-nivel">
+      </div>
+      <div class="niveles" id="niveles"></div>
+      <button class="primario" id="btnOptimizar"><span class="txt">Forjar set</span><span class="spin"></span></button>
+    </section>
+
+    <nav class="pestanas" id="pestanas">
+      <button class="pestana activa" data-p="equipo">Equipo recomendado</button>
+      <button class="pestana" data-p="comparador">Comparador de ítems</button>
+      <button class="pestana" data-p="builds">Mis builds</button>
+      <button class="pestana" data-p="como">Cómo puntúa</button>
+    </nav>
+
+    <section id="p-equipo" class="vista">
+      <div id="vacio" class="vacio">
+        <div class="vacio-icono">⚒</div>
+        <h3>Configura tu personaje y pulsa «Forjar set»</h3>
+        <p>Fragua prueba todas las combinaciones válidas con un solver de programación entera y te explica cada pieza.
+           En <b>Set opti</b> también elige runas por color y sublimaciones.</p>
+      </div>
+      <div id="resultado" class="oculto">
+        <div class="linea-resumen" id="lineaResumen"></div>
+        <div class="acciones" id="acciones">
+          <button id="btnGuardar">Guardar</button>
+          <button id="btnEnlace">Copiar enlace</button>
+          <button id="btnExportar">Exportar JSON</button>
+          <button id="btnImportar">Importar JSON</button>
+          <button id="btnTexto">Copiar resumen</button>
+        </div>
+        <div class="avisos" id="avisos"></div>
+        <div class="tarjetas-resumen" id="tarjetasResumen"></div>
+        <div class="dos-col">
+          <div class="panel" id="panelDominios"></div>
+          <div class="panel" id="panelRes"></div>
+        </div>
+        <div class="panel" id="panelOtras"></div>
+        <div id="panelSublis"></div>
+        <div class="huecos" id="huecos"></div>
+        <div id="panelCaracs"></div>
+      </div>
+    </section>
+
+    <section id="p-comparador" class="vista oculto">
+      <div class="panel">
+        <h3>Comparador de ítems</h3>
+        <p class="ayuda">Busca objetos y compáralos lado a lado. Si tienes un set cargado, verás cuántos puntos ganarías o perderías al ponerlos en él (puntuación exacta, con todas las reglas).</p>
+        <div class="buscador">
+          <input type="search" id="txtBuscar" placeholder="Nombre del objeto (sin tildes también vale)…">
+          <select id="selGrupo"><option value="">Todos los huecos</option></select>
+          <label class="check"><input type="checkbox" id="chkHastaNivel" checked> hasta mi nivel</label>
+        </div>
+        <div id="resBusqueda" class="res-busqueda"></div>
+      </div>
+      <div id="tablaComparar"></div>
+    </section>
+
+    <section id="p-builds" class="vista oculto">
+      <div class="panel">
+        <h3>Mis builds</h3>
+        <p class="ayuda">Se guardan en la carpeta <code>datos/builds</code> de Fragua.</p>
+        <div id="listaBuilds"></div>
+      </div>
+    </section>
+
+    <section id="p-como" class="vista oculto">
+      <div class="panel prosa" id="panelComo"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgTitulo"></h3><div id="dlgCuerpo"></div>
+  <div class="dlg-botones"><button value="cancel">Cancelar</button><button value="ok" class="primario" id="dlgOk">Aceptar</button></div></form></dialog>
+<input type="file" id="fileImport" accept="application/json" class="oculto">
+<script src="app.js"></script>
+</body>
+</html>
