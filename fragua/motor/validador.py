@@ -42,6 +42,30 @@ def validar(build: Build, pet: Peticion, cat: Catalogo, evaluacion: dict | None 
         if oid in build.objetos.values():
             errores.append(f"Objeto excluido equipado: {oid}")
 
+    # Condiciones de equipo (p. ej. "PW máx. <= 4"), sobre la ficha fuera de combate
+    if any(o.get("condiciones") or o.get("condicion_desconocida") or o.get("clases_permitidas")
+           or o.get("requiere") or o.get("incompatibles") for o in objs.values()):
+        from fragua.datos import condiciones as K
+        from fragua.motor.evaluador import evaluar
+        ficha = (evaluacion or evaluar(build, pet, cat))["ficha"]
+        ids = {o["id"] for o in objs.values()}
+        for o in objs.values():
+            if o.get("clases_permitidas") and pet.clase not in o["clases_permitidas"]:
+                errores.append(f"{o['nombre']} es exclusivo de otra clase")
+            for req in o.get("requiere", []):
+                if req not in ids:
+                    errores.append(f"{o['nombre']} requiere llevar {cat.objetos.get(req, {}).get('nombre', req)}")
+            for inc in o.get("incompatibles", []):
+                if inc in ids:
+                    errores.append(f"{o['nombre']} es incompatible con {cat.objetos.get(inc, {}).get('nombre', inc)}")
+            for c in o.get("condiciones", []):
+                v = ficha.get(c["stat"], 0)
+                ok = (v <= c["valor"] + 1e-6 if c["op"] == "<=" else v >= c["valor"] - 1e-6 if c["op"] == ">=" else abs(v - c["valor"]) < 1e-6)
+                if not ok:
+                    errores.append(f"{o['nombre']} exige {K.texto(c)} (tienes {v:g})")
+            if o.get("condicion_desconocida"):
+                errores.append(f"{o['nombre']} tiene una condición de equipo que Fragua no sabe comprobar: {'; '.join(o['condiciones_texto'])}")
+
     # Características
     puntos = C.puntos_por_rama(pet.nivel, pet.puntos_extra)
     usados = Counter()

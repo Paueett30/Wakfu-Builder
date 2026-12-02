@@ -97,7 +97,10 @@ def meta():
     c = cat()
     return {
         "version": c.version, "generado": c.generado, "resumen": c.resumen(),
-        "clases": [{"clave": k, "nombre": n, "elementos": list(els), "icono": C.ICONO_CLASE.get(k)} for k, (n, els) in C.CLASES.items()],
+        "clases": [{"clave": k, "nombre": n, "elementos": list(els), "icono": C.ICONO_CLASE.get(k),
+                    "perfil": C.PERFIL_CLASE.get(k)} for k, (n, els) in C.CLASES.items()],
+        "sublimaciones": sorted({s.nombre for s in c.sublis.values() if s.modelada}),
+        "condiciones_cargadas": c.condiciones_cargadas,
         "elementos": [{"clave": e, "nombre": C.NOMBRE_ELEMENTO[e]} for e in C.ELEMENTOS],
         "roles": {k: v["nombre"] for k, v in P.ROLES.items()},
         "prioridades": {k: v["nombre"] for k, v in P.PRIORIDADES.items()},
@@ -246,7 +249,10 @@ def datos_actualizar():
         try:
             v = D.descargar(log=lambda m: _estado_actualizacion.update(mensaje=m))
             _estado_actualizacion["mensaje"] = "Generando catálogo…"
-            generar_catalogo(v)
+            generar_catalogo(v, forzar_wiki=True)
+            _estado_actualizacion["mensaje"] = "Condiciones de equipo (Wakfuli)…"
+            from fragua.datos import condiciones
+            condiciones.descargar(forzar=True, log=lambda m: _estado_actualizacion.update(mensaje=m))
             CAT.cargar.cache_clear()
             _estado_actualizacion.update(mensaje=f"Datos actualizados a {v}", version=v)
         except Exception as e:  # noqa: BLE001

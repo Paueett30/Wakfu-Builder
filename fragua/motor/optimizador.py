@@ -192,6 +192,10 @@ def candidatos(pet: Peticion, cat: Catalogo, ctx: Contexto, arquetipo: str = "es
                 continue
             if not o["stats"] and not o["multi_dom"] and not o["multi_res"]:
                 continue
+            if o.get("condicion_desconocida"):
+                continue        # no se puede comprobar si se cumple: mejor no proponerlo
+            if o.get("clases_permitidas") and pet.clase not in o["clases_permitidas"]:
+                continue        # objeto exclusivo de otra clase
             lista.append(o)
         info["antes"] += len(lista)
         lista = podar(lista, grupo, pet, cat, ctx, fijos, bidireccionales)
@@ -234,6 +238,16 @@ def recortar(lista, grupo, pet, cat, ctx, pesos, topk, fijos) -> list[dict]:
     return list(keep.values())
 
 
+def firma_condiciones(o: dict) -> tuple:
+    return (tuple(sorted((c["stat"], c["op"], c["valor"]) for c in o.get("condiciones", []) if "stat" in c)),
+            tuple(sorted(o.get("requiere", []))), tuple(sorted(o.get("incompatibles", []))))
+
+
+def vetada(sb: Sublimacion, pet: Peticion) -> bool:
+    vetos = {v.strip().lower() for v in pet.excluir_sublis}
+    return bool(vetos) and (sb.nombre.lower() in vetos or sb.nombre_fr.lower() in vetos or str(sb.estado) in vetos)
+
+
 def podar(lista, grupo, pet, cat, ctx, fijos, bidir) -> list[dict]:
     """Poda por dominancia exacta dentro del mismo grupo y clase (reliquia/épico/manos/tipo)."""
     if len(lista) < 3:
@@ -245,7 +259,7 @@ def podar(lista, grupo, pet, cat, ctx, fijos, bidir) -> list[dict]:
     clases: dict[tuple, list[dict]] = defaultdict(list)
     for o in lista:
         sub = o["tipo"] if grupo == "segunda_mano" else None
-        clases[(o["reliquia"], o["epico"], o["dos_manos"], sub)].append(o)
+        clases[(o["reliquia"], o["epico"], o["dos_manos"], sub, firma_condiciones(o))].append(o)
     out = []
     for cl, objs in clases.items():
         X = np.array([[vector_objeto(o, ctx.k).get(s, 0.0) for s in claves]
@@ -378,8 +392,32 @@ class Optimizador:
         self.niv_sub: dict[int, int] = {}
         self.act_sub: dict[int, int] = {}
         self.conv: list = []
+        self.Fficha = None
         if pet.opti:
             self._opti(F, Cn, suma_x)
+        if self.Fficha is None:
+            self.Fficha = {s: Lin().add_lin(F[s]) for s in F}
+        # condiciones de equipo (p. ej. "PW máx. <= 4"): si x_i = 1, la ficha debe cumplirlas
+        for grupo, objs in cand.items():
+            for o in objs:
+                xi = self.x[o["id"]]
+                for req in o.get("requiere", []):          # exige llevar otro objeto concreto
+                    lin = Lin().add(xi, 1)
+                    if req in self.x:
+                        lin.add(self.x[req], -1)
+                    m.restr(lin, ub=0)
+                for inc in o.get("incompatibles", []):      # no se puede combinar con otro objeto
+                    if inc in self.x and inc != o["id"]:
+                        m.restr(Lin().add(xi, 1).add(self.x[inc], 1), ub=1)
+                for c in o.get("condiciones", []):
+                    if "stat" not in c or c["stat"] not in self.Fficha:
+                        continue
+                    expr, M = self.Fficha[c["stat"]], BIGM.get(c["stat"], BIGM_DEF)
+                    xi = self.x[o["id"]]
+                    if c["op"] in ("<=", "=="):
+                        m.restr(Lin().add_lin(expr).add(xi, M), ub=c["valor"] + M)
+                    if c["op"] in (">=", "=="):
+                        m.restr(Lin().add_lin(expr).add(xi, -M), lb=c["valor"] - M)
 
         # --- totales y términos de la puntuación
         T = {s: Lin().add_lin(F[s]).add_lin(Cn[s]) for s in STATS_MODELO}
@@ -471,6 +509,9 @@ class Optimizador:
                     total.add(i, 1)
                     F[r.stat].add(i, val)
                 m.restr(Lin().add_lin(total).add_lin(zlin, -4), ub=0)
+        # ficha del personaje fuera de combate (objetos + características + runas, sin sublimaciones):
+        # sobre ella se comprueban las condiciones de equipo
+        self.Fficha = {s: Lin().add_lin(F[s]) for s in F}
 
         # sublimaciones clásicas modeladas: el pergamino de mayor nivel permitido
         grupos_arma = None
@@ -479,7 +520,8 @@ class Optimizador:
             if sb.tipo != "clasica" or not sb.modelada:
                 continue
             niveles = [n for n in sb.pergaminos if n <= pet.nivel_pergamino]
-            if not niveles or condicion_estatica_basica(sb.efecto, ctx) or not subli_permitida(sb.efecto, self.arquetipo):
+            if (not niveles or condicion_estatica_basica(sb.efecto, ctx) or not subli_permitida(sb.efecto, self.arquetipo)
+                    or vetada(sb, pet) or ctx.uptime(sb.efecto) <= 0):
                 continue
             nv = max(niveles)
             self.sub_info[sb.estado] = (sb, nv)
@@ -492,7 +534,7 @@ class Optimizador:
                 suma_w.add(i, nv)
                 m.restr(Lin().add(a, 1).add(i, -1), lb=0)        # a >= w
             m.restr(Lin().add(a, 1).add_lin(suma_w, -1 / nv), ub=0)  # a <= Σw
-            Lniv = m.var(0, sb.nivel_max, False, f"L_{sb.estado}")
+            Lniv = m.var(0, min(sb.nivel_max, sb.efecto.get("nivel_max", sb.nivel_max)), False, f"L_{sb.estado}")
             self.niv_sub[sb.estado] = Lniv
             m.restr(Lin().add(Lniv, 1).add_lin(suma_w, -1), ub=0)
             if any(v < 0 for k_ in ("por_nivel", "pct_nivel") for v in sb.efecto.get(k_, {}).values()):
@@ -524,7 +566,8 @@ class Optimizador:
             suma = Lin()
             for sb in cat.sublis.values():
                 if (sb.tipo != tipo or not sb.modelada or condicion_estatica_basica(sb.efecto, ctx)
-                        or not subli_permitida(sb.efecto, self.arquetipo)):
+                        or not subli_permitida(sb.efecto, self.arquetipo) or vetada(sb, pet)
+                        or ctx.uptime(sb.efecto) <= 0):
                     continue
                 i = m.bin(f"e_{sb.estado}")
                 self.e[sb.estado] = i

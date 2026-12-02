@@ -27,6 +27,14 @@ nivel, elementos, rol, estilo, prioridad y enfoque PvE/PvP, y lo **explica pieza
   puntúan (los que tienen un efecto de estadística claro).
 - **Conjuntos**: la enciclopedia oficial no muestra bonus de conjunto (el bloque está vacío), así que no existen en la
   versión actual y no se modelan.
+- **Condiciones de equipo** (p. ej. «PW máx. ≤ 4», «crítico ≥ −9 %», objetos exclusivos de clase, objetos que
+  requieren o excluyen a otro): no están en el JSON oficial; se leen de la
+  [API pública de Wakfuli](https://api.wakfuli.com/api/v2/items) (1417 objetos con condición). El optimizador las
+  respeta sobre la ficha fuera de combate; los 29 objetos con condiciones no comprobables (barra de Wakfu/Stasis,
+  rango de compañía…) no se proponen. La primera descarga tarda ~25 minutos (el servidor responde despacio).
+- **Perfil de clase y combates cortos**: consejos de juego (p. ej. el Belíade gasta mucho PW → Temporización no le
+  suma, Fuerza bruta sí, mínimo sugerido de 6 PW; desde nivel 200 se busca matar en el turno 1, así que los bonus
+  del turno siguiente valen poco). Ampliable en `PERFIL_CLASE` (`fragua/reglas/constantes.py`).
 
 ## Cómo ejecutarlo
 
@@ -60,7 +68,7 @@ Si el parche añade acciones nuevas, aparecen como avisos ("Acción N sin modela
 .venv\Scripts\python -m pytest
 ```
 
-58 tests: integridad de datos, importación de la wiki (parser Lua, modelos automáticos, coherencia
+64 tests: integridad de datos, importación de la wiki (parser Lua, modelos automáticos, coherencia
 entre los valores curados y los de la wiki), valores de runas verificados, fórmulas del evaluador, cada regla del juego en el
 validador, el optimizador en 7 escenarios (niveles 20‑245, todos los roles, PvE/PvP) sin violar reglas ni mínimos,
 el modo opti, que la poda no pierde el óptimo y la API. Tardan ~2 minutos (los de optimización resuelven de verdad).

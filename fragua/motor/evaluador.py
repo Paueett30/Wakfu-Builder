@@ -14,6 +14,9 @@ from fragua.reglas import constantes as C
 from fragua.reglas import perfiles as P
 
 LN125 = math.log(1.25)
+# Con combates cortos (matar desde el turno 1), los bonus que se activan "el turno siguiente" o se
+# acumulan por turno apenas llegan a usarse.
+FACTOR_COMBATE_CORTO = 0.2
 
 
 class Contexto:
@@ -27,7 +30,7 @@ class Contexto:
         rol = P.ROLES.get(pet.rol, P.ROLES["dano"])
         self.wd, self.wh = rol["wd"], rol["wh"]
         self.lam = P.PRIORIDADES.get(pet.prioridad, P.PRIORIDADES["equilibrado"])["lambda"] * rol["surv"] \
-            * P.MULT_SUPERVIVENCIA_MODO.get(pet.modo, 1.0)
+            * P.MULT_SUPERVIVENCIA_MODO.get(pet.modo, 1.0) * P.MULT_SUPERVIVENCIA_ESTILO.get(pet.estilo, 1.0)
         self.u_esp = pet.uso_espalda if pet.uso_espalda is not None else P.USO_ESPALDA.get(pet.modo, 0.3)
         self.u_bers = pet.uso_berserker if pet.uso_berserker is not None else P.USO_BERSERKER
         self.u_ind = pet.uso_indirecto or 0.0
@@ -40,6 +43,9 @@ class Contexto:
         self.puntos = C.puntos_por_rama(self.L, pet.puntos_extra)
         # Referencia de daño R: fija por petición para que la puntuación sea aditiva y comparable.
         self.em_ref_fijo: float | None = pet.em_ref
+        perfil = C.PERFIL_CLASE.get(pet.clase, {})
+        self.usa_pw = bool(perfil.get("usa_pw"))
+        self.combate_corto = pet.combate_corto if pet.combate_corto is not None else pet.nivel >= 200
 
     # factor de uso de un efecto situacional
     def uptime(self, ef: dict) -> float:
@@ -51,6 +57,12 @@ class Contexto:
         est = ef.get("estilo")
         if est:
             u *= est.get(self.pet.estilo, 1.0)
+        if ef.get("turno_siguiente") and self.combate_corto:
+            u *= FACTOR_COMBATE_CORTO
+        if ef.get("sin_pw") and self.usa_pw:
+            u = 0.0
+        if ef.get("gasta_pw") and not self.usa_pw:
+            u *= 0.3
         return float(u)
 
     def factor_elemento(self, ef: dict) -> float:
@@ -210,7 +222,7 @@ def totales(build: Build, ctx: Contexto) -> dict:
     activas = []
     for estado, nv in niveles.items():
         sb: Sublimacion = cat.sublis[estado]
-        nivel_ef = min(nv, sb.nivel_max) if sb.tipo == "clasica" else 1
+        nivel_ef = min(nv, sb.nivel_max, (sb.efecto or {}).get("nivel_max", 99)) if sb.tipo == "clasica" else 1
         info = {"estado": estado, "nombre": sb.nombre, "tipo": sb.tipo, "nivel": nivel_ef,
                 "nivel_acumulado": nv, "nivel_max": sb.nivel_max, "huecos": origen[estado],
                 "modelada": sb.modelada, "fuente": sb.fuente, "parcial": bool((sb.efecto or {}).get("parcial")),
@@ -388,6 +400,8 @@ def evaluar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto | None = N
         "firmes": {s: round(v, 2) for s, v in f.items() if abs(v) > 1e-9},
         "condicionales": {s: round(v, 2) for s, v in cnd.items() if abs(v) > 1e-9},
         "fuentes": t["fuentes"],
+        # ficha fuera de combate (sin sublimaciones): sobre ella se comprueban las condiciones de equipo
+        "ficha": {s: round(sum(v for src, v in fu.items() if src != "sublimaciones"), 2) for s, fu in t["fuentes"].items()},
         "desglose": desglose,
         "elementos": elementos,
         "asignacion": {"dominio": asig_dom, "resistencia": asig_res},

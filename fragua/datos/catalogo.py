@@ -94,6 +94,41 @@ class Catalogo:
         self.estados = {int(k): v for k, v in datos.get("estados", {}).items()}
         self.estados_wiki = {int(k): v for k, v in datos.get("estados_wiki", {}).items()}
         self._completar_con_wiki()
+        self._condiciones_equipo()
+
+    def _condiciones_equipo(self) -> None:
+        """Condiciones de equipo (Wakfuli). Solo lee la caché local: la descarga la hace
+        `python -m fragua.datos.descargar` o el botón de actualizar datos."""
+        from fragua.datos import condiciones as K
+        self.condiciones_cargadas = K.ARCHIVO.exists()
+        datos = {}
+        if self.condiciones_cargadas:
+            datos = {int(k): v for k, v in json.loads(K.ARCHIVO.read_text(encoding="utf-8"))["condiciones"].items()}
+        for o in self.objetos.values():
+            crit = datos.get(o["id"], [])
+            o["condiciones"], o["condiciones_texto"], o["condicion_desconocida"] = [], [], False
+            o["clases_permitidas"], o["requiere"], o["incompatibles"] = [], [], []
+            for c in crit:
+                partes = K.traducir_todo(c["expr"])
+                if partes is None:
+                    o["condicion_desconocida"] = True
+                    o["condiciones_texto"].append("no comprobable: " + " ".join(c["expr"].split()))
+                    continue
+                for t in partes:
+                    if t.get("unico"):
+                        continue
+                    o["condiciones_texto"].append(K.texto(t).replace(
+                        f"objeto {t.get('requiere', t.get('incompatible'))}",
+                        self.objetos.get(t.get("requiere", t.get("incompatible")), {}).get("nombre", "?"))
+                        if ("requiere" in t or "incompatible" in t) else K.texto(t))
+                    if "clase" in t:
+                        o["clases_permitidas"].append(t["clase"])
+                    elif "requiere" in t:
+                        o["requiere"].append(t["requiere"])
+                    elif "incompatible" in t:
+                        o["incompatibles"].append(t["incompatible"])
+                    else:
+                        o["condiciones"].append(t)
 
     def _completar_con_wiki(self) -> None:
         """Texto de TODAS las sublimaciones y efectos especiales de objetos desde la wiki; si no hay

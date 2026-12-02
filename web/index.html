@@ -29,6 +29,7 @@
       <select id="selClase"></select>
     </div>
     <p class="ayuda" id="ayudaClase"></p>
+    <p class="ayuda perfil-clase oculto" id="perfilClase"></p>
 
     <div class="etq fila-esp"><span>Elementos</span><span id="contElementos" class="tenue"></span></div>
     <div class="elementos" id="elementos"></div>
@@ -43,6 +44,9 @@
     <p class="ayuda" id="ayudaPrioridad"></p>
     <label class="etq">Enfoque</label>
     <div class="segmentado" id="segModo"></div>
+    <label class="etq">Duración de los combates</label>
+    <div class="segmentado" id="segCombate"></div>
+    <p class="ayuda" id="ayudaCombate"></p>
 
     <label class="etq">Modo de optimización</label>
     <div class="modos">
@@ -59,6 +63,11 @@
           <option value="estandar">Estándar</option>
           <option value="elemental">Elemental puro</option>
         </select></div>
+      <div class="etq-peq" style="margin-top:8px">Sublimaciones vetadas</div>
+      <div class="fila-esp"><input type="text" id="txtVeto" list="listaSublis" placeholder="Nombre de la sublimación…" style="flex:1;padding:5px 8px">
+        <button type="button" class="mini-btn" id="btnVeto">Vetar</button></div>
+      <datalist id="listaSublis"></datalist>
+      <div id="vetos" class="chips"></div>
     </div>
 
     <label class="etq">Lo que debe tener el build (totales)</label>

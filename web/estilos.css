@@ -212,6 +212,8 @@ input[type=range] { accent-color: var(--acento); width: 160px; }
 .fuente-ef { font-size: 10.5px; color: var(--muy-tenue); text-transform: uppercase; letter-spacing: .05em; }
 .en { font-style: italic; color: var(--tenue); }
 .en::before { content: "EN "; font-size: 9px; font-style: normal; border: 1px solid var(--borde-2); border-radius: 4px; padding: 0 3px; margin-right: 4px; }
+.condicion { font-size: 12.5px; background: rgba(96, 165, 250, .08); border: 1px solid rgba(96, 165, 250, .35); border-radius: 9px; padding: 5px 9px; color: #bfdbfe; }
+.perfil-clase { color: var(--acento-2); }
 .especial { font-size: 12.5px; background: rgba(250, 204, 21, .06); border: 1px solid rgba(250, 204, 21, .3); border-radius: 9px; padding: 6px 9px; }
 .especial b { color: #fde68a; }
 .especial.no-punt { opacity: .75; border-style: dashed; }

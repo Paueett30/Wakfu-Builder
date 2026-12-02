@@ -25,6 +25,8 @@ MODOS = {"pve": "PvE", "pvp": "PvP"}
 FRACCION_CRIT_RECIBIDO = {"pve": 0.15, "pvp": 0.3}
 FRACCION_ESPALDA_RECIBIDO = {"pve": 0.2, "pvp": 0.25}
 MULT_SUPERVIVENCIA_MODO = {"pve": 1.0, "pvp": 1.6}
+# En melé se reciben más golpes que a distancia: la supervivencia pesa más
+MULT_SUPERVIVENCIA_ESTILO = {"melee": 1.25, "ambos": 1.1, "distancia": 1.0}
 USO_ESPALDA = {"pve": 0.3, "pvp": 0.2}        # fracción de golpes por la espalda que das
 USO_BERSERKER = 0.1                             # fracción del daño con PV < 50 % (sube si juegas berserker)
 

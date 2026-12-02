@@ -33,6 +33,8 @@ class Peticion:
     uso_indirecto: float = 0.0
     tiempo_max: float = 20.0
     em_ref: float | None = None    # referencia de daño fija (para comparar builds con la misma escala)
+    combate_corto: bool | None = None   # matar desde el turno 1 (None = automático: nivel >= 200)
+    excluir_sublis: list[str] = field(default_factory=list)   # nombres de sublimaciones vetadas
 
     @classmethod
     def desde_dict(cls, d: dict) -> "Peticion":

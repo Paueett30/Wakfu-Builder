@@ -128,6 +128,12 @@ def main(argv: list[str] | None = None) -> int:
     from fragua.datos.parser import generar_catalogo
     ruta, avisos = generar_catalogo(v, forzar_wiki=a.forzar or a.version is None)
     print(f"Catálogo generado: {ruta}")
+    from fragua.datos import condiciones
+    print("Condiciones de equipo (Wakfuli)…")
+    try:
+        condiciones.descargar(forzar=a.forzar, log=print)
+    except Exception as e:  # noqa: BLE001
+        print(f"  aviso: no se pudieron descargar las condiciones de equipo: {e}")
     for a_ in avisos:
         print(f"  aviso: {a_}")
     if a.limpiar:

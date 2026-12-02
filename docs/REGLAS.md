@@ -67,7 +67,14 @@ EM         = EM_normal + %crítico × (EM_crítico − EM_normal)
   La puntuación suma `λ × R × (S − S₀)`, donde **R** es el daño efectivo de referencia de la petición: se fija con el
   primer set encontrado y se ajusta (media geométrica amortiguada) hasta coincidir con el del set final. Así la puntuación
   es aditiva y estable, y con λ = 0,6 un 1 % más de PV efectivos vale lo mismo que un 0,6 % más de daño.
-  (λ: Daño 0,25 · Equilibrado 0,6 · Aguante 1,2; ×2 en rol tanque, ×1,2 soporte, ×1,6 en PvP.)
+  (λ: Daño 0,25 · Equilibrado 0,6 · Aguante 1,2; ×2 en rol tanque, ×1,2 soporte, ×1,6 en PvP,
+  ×1,25 en estilo melé y ×1,1 en "ambos", porque en melé se reciben más golpes.)
+- **Combates cortos** (automático desde nivel 200, configurable): la idea es matar desde el turno 1, así que los
+  bonus "para el turno siguiente" o que se acumulan por turno (Juicio, Temporización, Adrezo secundario,
+  Stasificación, Energía ancestral, Calibrado) valen un 20 % de su uso normal.
+- **Perfil de clase** (`PERFIL_CLASE` en `constantes.py`, consejos de jugadores): el Belíade gasta mucho PW y lo
+  regenera fácil → Temporización ("si no usaste PW") no puntúa, Fuerza bruta ("por cada PW gastado") sí, y se
+  sugiere un mínimo de 6 PW.
 - **Puntuación total** = `pesoDaño × EM_daño + pesoCura × EM_cura + λ × R × (S − S₀) + utilidades`.
   Utilidades = fracción de R por unidad: PA/PM/alcance/PW **por encima de tu mínimo** (con los topes de 16/8/6/20),
   placaje, esquiva, iniciativa, voluntad, armadura dada/recibida.
@@ -99,6 +106,12 @@ EM         = EM_normal + %crítico × (EM_crítico − EM_normal)
 - Mascotas y monturas escalan por nivel (efecto = base + incremento × nivel); se evalúan a nivel 50.
 - Rarezas (campo `rarity`): 0 Común · 1 Inusual · 2 Raro · 3 Mítico · 4 Legendario · 5 Reliquia ·
   6 Recuerdo · 7 Épico.
+
+- **Condiciones de equipo** (p. ej. Botas sombrías: «PW máx. ≤ 4»): el JSON oficial y la enciclopedia de
+  wakfu.com no las publican; se leen de la API pública de Wakfuli (expresiones del cliente del juego, como
+  `GetCharacMax("WP") <= 4`) y se comprueban sobre la ficha **fuera de combate** (objetos + características +
+  runas, sin sublimaciones, que se aplican al empezar el combate). Un objeto con una condición que Fragua no sabe
+  interpretar no se propone.
 
 ## 5. Características (puntos por rama) ✅ (Wiki, actualización 1.91)
 

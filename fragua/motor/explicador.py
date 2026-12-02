@@ -45,6 +45,7 @@ def ficha_objeto(o: dict, cat: Catalogo) -> dict:
             "gfx": o["gfx"], "dos_manos": o["dos_manos"], "engarces": o["engarces"],
             "reliquia": o["reliquia"], "epico": o["epico"], "stats": stats,
             "especial": o.get("especial", []),
+            "condiciones": o.get("condiciones_texto", []),
             "estados": [cat.estados.get(e, f"estado {e}") for e, _ in o["estados"]]}
 
 

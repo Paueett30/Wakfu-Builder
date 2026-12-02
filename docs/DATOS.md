@@ -52,6 +52,22 @@ Discrepancias encontradas al cruzar fuentes (un test las comprueba en cada actua
 
 Conjuntos: el bloque de bonus de las páginas de conjunto de wakfu.com está vacío; no hay bonus de conjunto en 1.94.
 
+## Condiciones de equipo: API de Wakfuli
+
+El JSON de Ankama no incluye las condiciones para equipar un objeto (comprobado: `items.json` no tiene ningún
+campo de criterios), y la enciclopedia de wakfu.com ni la wiki las muestran. Wakfuli las publica en su API pública
+con la expresión original del cliente del juego:
+
+```
+GET https://api.wakfuli.com/api/v2/items?page=N&limit=100   (50 objetos por página, ~210 páginas)
+  data[].conditions.criteria = [{"expr": "GetCharacMax(\"WP\") <= 4", "context": "EQUIP"}]
+```
+
+`fragua/datos/condiciones.py` descarga solo los criterios de contexto `EQUIP` (con pausa entre páginas, guardado
+incremental y reanudación) a `datos/wakfuli/condiciones.json`, y traduce `GetCharac[Max]("STAT") op N` a
+restricciones. `not HasAnotherSameEquipment()` ya lo cubre la regla de anillos. La descarga tarda ~25 minutos por
+la velocidad del servidor de Wakfuli; se hace al actualizar datos y se reutiliza 30 días.
+
 ## Campos que faltan o no son fiables
 
 1. **Efectos de las sublimaciones**: `states.json` solo trae el *nombre*. Se completan con la wiki (ver arriba).

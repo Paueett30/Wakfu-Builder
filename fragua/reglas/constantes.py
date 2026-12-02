@@ -178,6 +178,13 @@ CLASES = {  # verificado en wakfu.com (pestañas de hechizos elementales)
     "hipermago": ("Hipermago", ("fuego", "agua", "tierra", "aire")),
     "beliade": ("Belíade", ("fuego", "agua", "tierra", "aire")),
 }
+# Perfil de juego por clase (consejos de jugadores; ampliable):
+#   usa_pw: la clase gasta mucho PW y lo regenera fácil -> "si no usaste PW" casi nunca se cumple
+#           y "por cada PW gastado" casi siempre.
+PERFIL_CLASE = {
+    "beliade": {"usa_pw": True, "pw_min": 6, "nota": "gasta mucho PW pero lo regenera con facilidad: conviene 5-6 PW como mínimo"},
+}
+
 ICONO_CLASE = {"feca": 1, "osamodas": 2, "anutrof": 3, "sram": 4, "xelor": 5, "zurcarak": 6,
                "aniripsa": 7, "yopuka": 8, "ocra": 9, "sadida": 10, "sacrogrito": 11, "pandawa": 12,
                "tymador": 13, "zobal": 14, "uginak": 15, "steamer": 16, "selotrop": 18,

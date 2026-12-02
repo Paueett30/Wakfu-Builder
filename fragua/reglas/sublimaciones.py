@@ -38,7 +38,9 @@ CLASICAS: dict[str, dict] = {
     "Théorie de la matière": {"fijo": {"critico": 50, "di": -50}, "texto": "+50 % de crítico y −50 % de daños"},
     # --- Dominio ---
     "Carnage": {"pct_nivel": {"dom_elem": 15}, "uptime": UP_HP90, "texto": "dominio elemental = 15 % de tu nivel por nivel, con PV > 90 %"},
-    "Ravage": {"pct_nivel": {"dom_elem": 5}, "por_nivel": {"res_elem": 3}, "texto": "al empezar: dominios +5 % del nivel y +3 de resistencias por nivel (Fragua solo cuenta el dominio elemental)"},
+    "Ravage": {"pct_nivel": {"dom_elem": 5, "dom_melee": 5, "dom_distancia": 5, "dom_critico": 5, "dom_espalda": 5,
+                             "dom_berserker": 5, "dom_cura": 5}, "por_nivel": {"res_elem": 3},
+               "texto": "al empezar: todos los dominios (elemental y secundarios) +5 % del nivel y +3 de resistencias por nivel"},
     "Expert des armes légères": {"pct_nivel": {"dom_elem": 25}, "arma": "una_mano_sola", "texto": "dominio elemental = 25 % del nivel por nivel sin escudo, daga ni arma a dos manos"},
     # --- Daños infligidos ---
     "Embuscade": {"por_nivel": {"di_melee": 2}, "texto": "+2 % de daños a objetivos en contacto por nivel"},
@@ -49,8 +51,8 @@ CLASICAS: dict[str, dict] = {
     "Courage": {"por_nivel": {"di": 2, "di_critico": -4}, "texto": "+2 % de daños no críticos y −2 % de daños críticos por nivel"},
     "Force légère": {"por_nivel": {"di": 3}, "uptime": 0.6, "texto": "+3 % de daños por nivel mientras no tengas armadura"},
     "Force pourpre": {"por_nivel": {"di": 2}, "uptime": 0.4, "texto": "+2 % de daños por nivel mientras tengas armadura"},
-    "Jugement": {"por_nivel": {"di": 3}, "uptime": 0.6, "texto": "+3 % de daños al objetivo monobjetivo del turno anterior por nivel"},
-    "Apprêt secondaire": {"por_nivel": {"di": 2}, "uptime": 0.7, "estilo": {"melee": 1.0, "distancia": 0.15, "ambos": 0.6},
+    "Jugement": {"por_nivel": {"di": 3}, "uptime": 0.6, "turno_siguiente": True, "texto": "+3 % de daños al objetivo monobjetivo del turno anterior por nivel"},
+    "Apprêt secondaire": {"por_nivel": {"di": 2}, "uptime": 0.7, "turno_siguiente": True, "estilo": {"melee": 1.0, "distancia": 0.15, "ambos": 0.6},
                           "texto": "+2 % de daños el turno siguiente si acabas en contacto con un enemigo"},
     "Neutralité": {"por_nivel": {"di": 8}, "cond": [("secundarios", "<=", 0)], "texto": "+8 % de daños por nivel si los dominios secundarios son ≤ 0"},
     "Loup solitaire": {"por_nivel": {"di": 2}, "uptime": {"pve": 0.3, "pvp": 0.6}, "texto": "+2 % de daños por nivel sin aliados a 1‑4 casillas"},
@@ -58,12 +60,18 @@ CLASICAS: dict[str, dict] = {
     "Verrouillage": {"por_nivel": {"di": 4}, "uptime": 0.15, "texto": "+4 % de daños por nivel a objetivos sin línea de visión a 3+ casillas"},
     "Folie": {"por_nivel": {"di": 6}, "uptime": 0.25, "texto": "+6 % de daños en diagonal por nivel"},
     "Tabass'Carapace": {"por_nivel": {"di": 6}, "uptime": {"pve": 0.3, "pvp": 0.6}, "texto": "+6 % de daños por nivel contra objetivos con armadura"},
-    "Temporisation": {"por_nivel": {"di": 4, "curas": 4}, "uptime": 0.4, "texto": "+4 % de daños y curas por nivel si no usaste PW el turno anterior"},
+    "Temporisation": {"por_nivel": {"di": 4, "curas": 4}, "uptime": 0.4, "turno_siguiente": True, "sin_pw": True, "texto": "+4 % de daños y curas por nivel si no usaste PW el turno anterior"},
     "Brûlure": {"por_nivel": {"di": 4}, "elemento": "fuego", "texto": "+4 % de daños de fuego por nivel"},
     "Gel": {"por_nivel": {"di": 4}, "elemento": "agua", "texto": "+4 % de daños de agua por nivel"},
     "Tellurisme": {"por_nivel": {"di": 4}, "elemento": "tierra", "texto": "+4 % de daños de tierra por nivel"},
     "Ventilation": {"por_nivel": {"di": 4}, "elemento": "aire", "texto": "+4 % de daños de aire por nivel"},
     "Ruine": {"por_nivel": {"indirecto": 5}, "texto": "+5 % de daño indirecto por nivel"},
+    # Fuerza bruta: −1 PW máx. por nivel; +2 % de daños por nivel por cada PW gastado en el turno (máx. 16 %).
+    # Se supone que se gastan 3 PW por turno (clases que viven del PW) -> +6 % por nivel; a partir de
+    # nivel 3 llega al tope de 16 %, así que se limita a nivel 2.
+    "Puissance brute": {"por_nivel": {"pw": -1, "di": 6}, "nivel_max": 2, "gasta_pw": True,
+                        "texto": "−1 PW máx. por nivel; +2 % de daños por nivel por cada PW gastado en el turno (máx. 16 %). "
+                                 "Fragua supone 3 PW por turno y lo limita a nivel 2"},
     # --- PA / PM / alcance / PW ---
     # Vivacidad y Velocidad: la penalización baja con el nivel (valores de la wiki: −150/−75 res, −20/−10 % DI)
     "Vivacité": {"fijo": {"pa": 1, "res_elem": -225}, "por_nivel": {"res_elem": 75}, "texto": "+1 PA y −150 de resistencia elemental (−75 a nivel 2)"},
@@ -127,21 +135,21 @@ RELIQUIAS: dict[str, dict] = {
     "Brasero": {"fijo": {"di": 10}, "uptime": 0.7, "texto": "+10 % de daños si cumples la condición rotativa del turno (melé/distancia/monobjetivo/zona)"},
     "Sang de la Déchirure": {"fijo": {"di": 25}, "uptime": 0.5, "texto": "+25 % de daños en rondas impares (recibes un 15 % de lo que infliges)"},
     "Directives": {"fijo": {"di": 15}, "uptime": 0.3, "texto": "+15 % de daños de zona a objetivos alineados contigo"},
-    "Stasification": {"fijo": {"di": 20}, "uptime": 0.45, "texto": "+2 % de daños por turno (máx. 20 %)"},
+    "Stasification": {"fijo": {"di": 20}, "uptime": 0.45, "turno_siguiente": True, "texto": "+2 % de daños por turno (máx. 20 %)"},
     # Reliquias de 2025-2026: valores exactos del módulo de estados de la wiki; el uso es estimación de Fragua
     "Sentinelle": {"fijo": {"alcance": 3, "di_distancia": 15, "curas": 15}, "uptime": 0.5,
                    "estilo": {"distancia": 1.0, "ambos": 0.6, "melee": 0.2},
                    "texto": "al empezar el turno: +3 alcance, +15 % daños a distancia y +15 % curas; se pierde al moverte"},
     "Hypermétrope": {"fijo": {"di_distancia": 3, "di_melee": -15},
                      "texto": "+30 % de daños a 7+ casillas y −15 % al resto (≈ +3 % de media a distancia, −15 % en melé)"},
-    "Calibrage": {"fijo": {"di_distancia": 25}, "uptime": 0.5, "estilo": {"ambos": 1.0, "distancia": 0.3, "melee": 0.0},
+    "Calibrage": {"fijo": {"di_distancia": 25}, "uptime": 0.5, "turno_siguiente": True, "estilo": {"ambos": 1.0, "distancia": 0.3, "melee": 0.0},
                   "texto": "si hiciste daño en melé en tu turno: +25 % daños a distancia el turno siguiente"},
-    "Calibrage II": {"fijo": {"di_distancia": 20}, "uptime": 0.5, "estilo": {"ambos": 1.0, "distancia": 0.3, "melee": 0.0},
+    "Calibrage II": {"fijo": {"di_distancia": 20}, "uptime": 0.5, "turno_siguiente": True, "estilo": {"ambos": 1.0, "distancia": 0.3, "melee": 0.0},
                      "texto": "si hiciste daño en melé: +10 % daños a distancia el turno siguiente (acumulable 5 veces)"},
     "Pétillance": {"fijo": {"di": 13.3}, "uptime": 0.6,
                    "texto": "al empezar el turno sin armadura: +20 % de daños; con armadura: −10 % (≈ +8 % de media)"},
     "Sceau de Wakfu": {"fijo": {"curas": 20}, "uptime": 0.5, "texto": "+2 % de curas realizadas por turno (máx. 20 %)"},
-    "Energie ancestrale": {"fijo": {"di": 12, "res_elem": 45}, "uptime": 0.6, "cond": [("pw", ">=", 6)], "texto": "+4 % de daños y +15 res por turno con 6+ PW (máx. 12 % y 45)"},
+    "Energie ancestrale": {"fijo": {"di": 12, "res_elem": 45}, "uptime": 0.6, "turno_siguiente": True, "cond": [("pw", ">=", 6)], "texto": "+4 % de daños y +15 res por turno con 6+ PW (máx. 12 % y 45)"},
 }
 
 FUENTES = ["https://methodwakfu.com/optimisation/enchantement", "https://wakfu.wiki.gg/wiki/Sublimation",

@@ -15,6 +15,7 @@ const S = {
     prioridad: "equilibrado", modo: "pve", opti: false, blancos: false, nivel_pergamino: 3, arquetipo: "auto",
     minimos: { pa: 11, pm: 5 }, maximos: {}, permitir_reliquia: true, permitir_epico: true, excluir: [], fijar: {},
     incluir_ocultos: false, puntos_extra: 0, uso_espalda: null, uso_berserker: null, uso_indirecto: 0, tiempo_max: null,
+    combate_corto: null, excluir_sublis: [],
   },
   res: null,          // último resultado mostrado
   modificado: false,
@@ -71,6 +72,8 @@ function pintarControles() {
   $("#selClase").onchange = (e) => {
     p.clase = e.target.value;
     p.elementos = [...claseActual().elementos];
+    const perfil = claseActual().perfil;
+    if (perfil && perfil.pw_min && !p.minimos.pw) { p.minimos.pw = perfil.pw_min; pintarMinimos(); toast(`Mínimo de PW sugerido para ${claseActual().nombre}: ${perfil.pw_min}`); }
     pintarClase(); pintarElementos(); guardarLocal();
   };
   pintarClase(); pintarElementos();
@@ -78,6 +81,14 @@ function pintarControles() {
   segmentado("#segEstilo", m.estilos, p.estilo, (v) => { p.estilo = v; guardarLocal(); });
   segmentado("#segPrioridad", m.prioridades, p.prioridad, (v) => { p.prioridad = v; ayudaPrioridad(); guardarLocal(); });
   segmentado("#segModo", m.modos, p.modo, (v) => { p.modo = v; guardarLocal(); });
+  const valCombate = p.combate_corto === true ? "corto" : p.combate_corto === false ? "largo" : "auto";
+  segmentado("#segCombate", { auto: "Automático", corto: "Cortos", largo: "Largos" }, valCombate, (v) => {
+    p.combate_corto = v === "corto" ? true : v === "largo" ? false : null; ayudaCombate(); guardarLocal();
+  });
+  ayudaCombate();
+  $("#listaSublis").innerHTML = (m.sublimaciones || []).map((n) => `<option value="${esc(n)}">`).join("");
+  $("#btnVeto").onclick = () => { const v = $("#txtVeto").value.trim(); if (v && !p.excluir_sublis.includes(v)) p.excluir_sublis.push(v); $("#txtVeto").value = ""; pintarVetos(); guardarLocal(); };
+  pintarVetos();
   segmentado("#segPergamino", { 1: "I", 2: "II", 3: "III" }, p.nivel_pergamino, (v) => { p.nivel_pergamino = +v; guardarLocal(); });
   ayudaPrioridad();
   $$(".modo").forEach((b) => {
@@ -100,6 +111,17 @@ function pintarControles() {
   pintarMinimos(); pintarNivel(); pintarFijados();
 }
 function claseActual() { return S.meta.clases.find((c) => c.clave === S.pet.clase) || S.meta.clases[0]; }
+function ayudaCombate() {
+  const c = S.pet.combate_corto, auto = c == null, corto = auto ? S.pet.nivel >= 200 : c;
+  $("#ayudaCombate").textContent = (auto ? `Automático: ${corto ? "cortos" : "largos"} a nivel ${S.pet.nivel}. ` : "") +
+    (corto ? "Se busca matar desde el turno 1: los bonus «para el turno siguiente» o que se acumulan por turno (Juicio, Temporización…) apenas puntúan."
+           : "Los bonus que se activan en turnos siguientes cuentan con su uso estimado normal.");
+}
+function pintarVetos() {
+  const p = S.pet;
+  $("#vetos").innerHTML = p.excluir_sublis.map((v, i) => `<span class="chip">⛔ ${esc(v)} <button type="button" class="mini-btn" data-veto="${i}">✕</button></span>`).join("");
+  $$("[data-veto]").forEach((b) => b.onclick = () => { p.excluir_sublis.splice(+b.dataset.veto, 1); pintarVetos(); guardarLocal(); });
+}
 function pintarClase() {
   const c = claseActual();
   const img = $("#iconoClase");
@@ -107,6 +129,9 @@ function pintarClase() {
   img.src = c.icono ? `/icono/clase/${c.icono}.png` : "";
   img.onerror = () => { img.style.visibility = "hidden"; };
   $("#ayudaClase").textContent = `Elementos de la clase (según wakfu.com): ${c.elementos.map((e) => e).join(", ")}.`;
+  const perfil = c.perfil || null;
+  $("#perfilClase").classList.toggle("oculto", !perfil);
+  if (perfil) $("#perfilClase").textContent = `Perfil de ${c.nombre}: ${perfil.nota}.`;
 }
 function pintarElementos() {
   const c = claseActual(), p = S.pet;
@@ -128,7 +153,7 @@ function pintarElementos() {
 }
 function ayudaPrioridad() {
   const l = S.meta.lambdas[S.pet.prioridad];
-  $("#ayudaPrioridad").textContent = `1 % más de PV efectivos vale un ${Math.round(l * 100)} % de 1 % de daño (×2 en tanque, ×1,6 en PvP).`;
+  $("#ayudaPrioridad").textContent = `1 % más de PV efectivos vale un ${Math.round(l * 100)} % de 1 % de daño (×2 en tanque, ×1,6 en PvP, ×1,25 en melé).`;
 }
 const MINIMOS = [["pa", "PA", "Puntos de acción"], ["pm", "PM", "Puntos de movimiento"], ["alcance", "Alcance", "Alcance de hechizos"],
   ["pw", "PW", "Puntos de wakfu"], ["critico", "% Crítico", "Golpe crítico mínimo"], ["res_media", "Res. media", "Resistencia elemental media"]];
@@ -158,7 +183,7 @@ function pintarNivel() {
   $("#niveles").innerHTML = S.meta.niveles.map((n) => `<button data-n="${n}" class="${n === p.nivel ? "activo" : ""}">${n}</button>`).join("");
   $("#rngNivel").value = p.nivel; $("#numNivel").value = p.nivel;
   const set = (n) => { p.nivel = Math.max(1, Math.min(245, +n || 1)); $("#rngNivel").value = p.nivel; $("#numNivel").value = p.nivel;
-    $$("#niveles button").forEach((b) => b.classList.toggle("activo", +b.dataset.n === p.nivel)); guardarLocal(); };
+    $$("#niveles button").forEach((b) => b.classList.toggle("activo", +b.dataset.n === p.nivel)); ayudaCombate(); guardarLocal(); };
   $("#niveles").onclick = (e) => { const b = e.target.closest("button"); if (b) set(b.dataset.n); };
   $("#rngNivel").oninput = (e) => set(e.target.value);
   $("#numNivel").onchange = (e) => set(e.target.value);
@@ -347,6 +372,7 @@ function pintarHuecos(d) {
           <button class="mini-btn" data-comp="${o.id}" title="Añadir al comparador">⚖</button></div></div>
       </div>
       <div class="chips">${o.stats.map((st) => `<span class="stat ${claseStat(st)}">${esc(st.texto)}</span>`).join("")}</div>
+      ${(o.condiciones || []).length ? `<div class="condicion">🔒 Condición para equipar: ${o.condiciones.map(esc).join(" · ")}</div>` : ""}
       ${(o.especial || []).map((e) => `<div class="especial ${e.puntuado ? "" : "no-punt"}"><b>✦ ${esc(e.nombre)}</b>
         <span class="fuente-ef">${e.puntuado ? (e.uptime && e.uptime < 1 ? `puntuado · uso ${Math.round(e.uptime * 100)} %` : "puntuado") : "no puntuado"}</span>
         ${e.texto.length ? `<div>${e.texto.map((t) => textoEfecto(t)).join("<br>")}</div>` : `<div class="tenue">sin descripción en la wiki (suele ser cosmético)</div>`}</div>`).join("")}
@@ -547,7 +573,9 @@ EM         = EM normal + %crítico × (EM crítico − EM normal)</span>
   <h4>Supervivencia</h4>
   <span class="formula">PV efectivos = PV / ((1 − %res) × (1 − 0,2 × %anticipación))     con  %res = 1 − 0,8^(res/100), tope 90 %
 puntos = λ × R × ln(PV efectivos / PV base)</span>
-  <p>R es tu daño efectivo de referencia (se fija con el primer set encontrado y se ajusta hasta que coincide con el del set final). Con λ = 0,6 (Equilibrado), un 1 % más de PV efectivos vale lo mismo que un 0,6 % más de daño. Tanque ×2, PvP ×1,6.</p>
+  <p>R es tu daño efectivo de referencia (se fija con el primer set encontrado y se ajusta hasta que coincide con el del set final). Con λ = 0,6 (Equilibrado), un 1 % más de PV efectivos vale lo mismo que un 0,6 % más de daño. Tanque ×2, PvP ×1,6, estilo melé ×1,25 (recibes más golpes).</p>
+  <h4>Condiciones y perfil de clase</h4>
+  <p>Las condiciones de equipo de los objetos (p. ej. «PW máx. ≤ 4») se respetan sobre la ficha fuera de combate. Con «combates cortos» (automático desde nivel 200) los bonus del turno siguiente valen un 20 %. El Belíade gasta mucho PW: Temporización no le suma y Fuerza bruta sí (limitada a nivel 2).</p>
   <h4>Utilidades</h4>
   <p>PA, PM, alcance y PW por encima de tu mínimo, placaje, esquiva, iniciativa, voluntad y armadura dada/recibida valen una fracción de R por punto (p. ej. 1 PA ≈ 8 % de R). Los pesos exactos están en <code>fragua/reglas/perfiles.py</code>.</p>
   <h4>Set opti</h4>
