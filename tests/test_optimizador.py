@@ -101,3 +101,17 @@ def test_poda_topk_no_pierde_optimo(cat):
         assert o.m.s.Solve() == 0
         valores.append(o.m.s.Objective().Value())
     assert valores[1] == pytest.approx(valores[0], rel=1e-6)
+
+
+def test_elemental_puro_cada_secundario_menor_o_igual_cero(cat):
+    pet = Peticion.desde_dict({"clase": "beliade", "nivel": 200, "rol": "hibrido", "estilo": "melee",
+                               "elementos": ["fuego", "agua", "tierra", "aire"], "opti": True, "blancos": True,
+                               "arquetipo": "elemental", "minimos": {"pa": 11}, "tiempo_max": 30})
+    r = optimizar(pet, cat)
+    comprobar(r, pet, cat)
+    f = r["evaluacion"]["firmes"]
+    for s in C.SECUNDARIOS:
+        assert f.get(s, 0) <= 1e-6, (s, f.get(s))
+    for sub in r["evaluacion"]["sublimaciones"]:
+        if sub["modelada"]:
+            assert sub["activa"], (sub["nombre"], sub["motivo"])

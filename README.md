@@ -60,7 +60,7 @@ Si el parche añade acciones nuevas, aparecen como avisos ("Acción N sin modela
 .venv\Scripts\python -m pytest
 ```
 
-56 tests: integridad de datos, importación de la wiki (parser Lua, modelos automáticos, coherencia
+58 tests: integridad de datos, importación de la wiki (parser Lua, modelos automáticos, coherencia
 entre los valores curados y los de la wiki), valores de runas verificados, fórmulas del evaluador, cada regla del juego en el
 validador, el optimizador en 7 escenarios (niveles 20‑245, todos los roles, PvE/PvP) sin violar reglas ni mínimos,
 el modo opti, que la poda no pierde el óptimo y la API. Tardan ~2 minutos (los de optimización resuelven de verdad).

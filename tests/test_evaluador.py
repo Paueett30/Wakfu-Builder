@@ -108,3 +108,19 @@ def test_supervivencia_lineal_en_resistencia(cat):
     e0 = evaluar(Build(), p, cat, ctx)
     e1 = evaluar(Build(caracteristicas={"int_res": 10}), p, cat, ctx)
     assert e1["supervivencia"] - e0["supervivencia"] == pytest.approx(math.log(1.25), abs=2e-4)
+
+
+def test_secundarios_cuenta_cada_uno_no_la_suma(cat):
+    """Regresión (build 'beliade 200 opti'): +melé compensada con −berserker suma 0, pero en el juego
+    'dominios secundarios <= 0' exige que CADA uno sea <= 0, así que Neutralidad NO se activa."""
+    p = pet(nivel=245, opti=True)
+    capa = next(o for o in cat.por_grupo["capa"] if o["nombre"] == "Capa Ylar")                 # +228 melé
+    cint = next(o for o in cat.por_grupo["cinturon"] if o["nombre"] == "Cinturón de las sombras")  # −430 berserker
+    casco = next(o for o in cat.por_grupo["casco"] if o["engarces"] > 0 and not any(
+        o["stats"].get(s, 0) for s in C.SECUNDARIOS) and o["nivel"] >= 200)
+    pid = _pergamino(cat, "Neutralité", 1)
+    b = Build(objetos={"capa": capa["id"], "cinturon": cint["id"], "casco": casco["id"]}, sublimaciones={"casco": pid})
+    ev = evaluar(b, p, cat)
+    assert sum(ev["firmes"].get(s, 0) for s in C.SECUNDARIOS) <= 0          # la suma sí sería <= 0
+    s = next(s for s in ev["sublimaciones"] if s["nombre"].startswith("Neutralidad"))
+    assert s["activa"] is False and "secundarios" in s["motivo"]

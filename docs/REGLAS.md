@@ -174,9 +174,12 @@ campo "puntos extra por rama" para ajustarlo.
   hasta un nivel de N").
 - **Épicas / reliquia**: no dependen de los engarces; una épica solo en un objeto épico y una de
   reliquia solo en uno de reliquia; son compatibles con una clásica en el mismo objeto.
+- **"Si los dominios secundarios son ≤ 0"** (Neutralidad, Ambición, Pretensión, Abandono, Inflexibilidad II…):
+  se exige que **cada** dominio secundario (melé, distancia, berserker, crítico, espalda y cura) sea ≤ 0 por
+  separado. Un dominio negativo no compensa otro positivo (−500 de berserker no anula +500 de melé).
 - ⚠️ **El JSON oficial no incluye el efecto de ninguna sublimación** (en `states.json` solo hay
-  nombres). Los efectos están curados a mano en `fragua/reglas/sublimaciones.py` a partir de
-  MethodWakfu y la Wiki; las no curadas aparecen como "efecto no modelado".
+  nombres). Los textos y valores salen del módulo de estados de la Wakfu Wiki y de la tabla curada
+  `fragua/reglas/sublimaciones.py` (ver `docs/DATOS.md`).
 
 ## 8. Clases y elementos ✅ (wakfu.com, pestañas de hechizos elementales)
 

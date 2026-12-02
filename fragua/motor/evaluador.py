@@ -111,11 +111,16 @@ def condicion_estatica(ef: dict, ctx: Contexto, grupos_arma: dict) -> str | None
     return None
 
 
-def valor_condicion(stat: str, tot: dict[str, float]) -> float:
+def valor_condicion(stat: str, tot: dict[str, float], propio: dict[str, float] | None = None) -> float:
+    """Valor de una estadística para comprobar una condición, sin la contribución propia.
+    "secundarios <= 0" se cumple solo si CADA dominio secundario (melé, distancia, berserker,
+    crítico, espalda, cura) es <= 0, así que se devuelve el MÁXIMO, no la suma: un −500 de
+    berserker no compensa un +500 de melé."""
+    propio = propio or {}
     stat = stat.replace("_base", "")
     if stat == "secundarios":
-        return sum(tot.get(s, 0) for s in C.SECUNDARIOS)
-    return tot.get(stat, 0)
+        return max(tot.get(s, 0) - propio.get(s, 0) for s in C.SECUNDARIOS)
+    return tot.get(stat, 0) - propio.get(stat, 0)
 
 
 def cumple(op: str, a: float, b: float) -> bool:
@@ -245,10 +250,8 @@ def totales(build: Build, ctx: Contexto) -> dict:
             for stat, op, val in sb.efecto.get("cond", []):
                 if stat == "min_alcance":
                     continue
-                propio = a["stats"].get(stat.replace("_base", ""), 0) if a["activa"] and a["uptime"] >= 0.999 else 0
-                if stat.replace("_base", "") == "secundarios":
-                    propio = sum(a["stats"].get(s, 0) for s in C.SECUNDARIOS) if a["activa"] else 0
-                ok = cumple(op, valor_condicion(stat, f) - propio, val)
+                propio = a["stats"] if a["activa"] and a["uptime"] >= 0.999 else {}
+                ok = cumple(op, valor_condicion(stat, f, propio), val)
                 if a["activa"] and not ok:
                     a["activa"], a["motivo"], cambio = False, f"no se cumple: {stat.replace('_base','')} {op} {val:g}", True
                     break

@@ -438,13 +438,12 @@ class Optimizador:
             if s in F:
                 m.restr(F[s], ub=v)
         for stat, op, v in ARQUETIPOS[self.arquetipo]["restr"]:
-            lin = Lin()
+            # "secundarios <= 0" = cada dominio secundario por separado (no la suma)
             for s in (C.SECUNDARIOS if stat == "secundarios" else [stat]):
-                lin.add_lin(F[s])
-            if op == "<=":
-                m.restr(lin, ub=v)
-            else:
-                m.restr(lin, lb=v)
+                if op == "<=":
+                    m.restr(F[s], ub=v)
+                else:
+                    m.restr(F[s], lb=v)
 
     def _opti(self, F, Cn, suma_x):
         pet, cat, ctx, m = self.pet, self.cat, self.ctx, self.m
@@ -588,17 +587,14 @@ class Optimizador:
             if stat == "min_alcance":
                 continue
             st = stat.replace("_base", "")
-            if st == "secundarios":
-                expr = Lin()
-                for s in C.SECUNDARIOS:
-                    expr.add_lin(F[s]).add_lin(propio.get(s, Lin()), -1 if up >= 0.999 else 0)
-            else:
-                expr = Lin().add_lin(F[st]).add_lin(propio.get(st, Lin()), -1 if up >= 0.999 else 0)
-            M = BIGM.get(st, BIGM_DEF)
-            if op == "<=":
-                m.restr(Lin().add_lin(expr).add(a, M), ub=val + M)
-            else:
-                m.restr(Lin().add_lin(expr).add(a, -M), lb=val - M)
+            # "secundarios <= 0": una restricción por cada dominio secundario (no la suma)
+            for s in (C.SECUNDARIOS if st == "secundarios" else [st]):
+                expr = Lin().add_lin(F[s]).add_lin(propio.get(s, Lin()), -1 if up >= 0.999 else 0)
+                M = BIGM.get(s, BIGM_DEF)
+                if op == "<=":
+                    m.restr(Lin().add_lin(expr).add(a, M), ub=val + M)
+                else:
+                    m.restr(Lin().add_lin(expr).add(a, -M), lb=val - M)
 
     # -------------------------------------------------------------- objetivo
     def objetivo(self, p: dict):
