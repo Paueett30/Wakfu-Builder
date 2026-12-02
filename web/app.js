@@ -594,6 +594,7 @@ async function iniciar() {
   const guardado = leerLocal();
   if (guardado) S.pet = { ...S.pet, ...guardado };
   if (!S.meta.clases.some((c) => c.clave === S.pet.clase)) S.pet.clase = "yopuka";
+  $("#verApp").textContent = S.meta.version_app ? `v${S.meta.version_app}` : "";
   pintarControles();
   pintarComo();
   $("#selGrupo").innerHTML += [...new Set(S.meta.huecos.map((h) => h.grupo))].map((g) => `<option value="${g}">${esc(S.meta.huecos.find((h) => h.grupo === g).etiqueta.replace(/ \d$/, ""))}</option>`).join("");

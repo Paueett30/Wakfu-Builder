@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from fragua import config
+from fragua import __version__, config
 from fragua.datos import catalogo as CAT
 from fragua.motor.evaluador import Contexto, evaluar
 from fragua.motor.explicador import comparar, explicar, explicar_caracteristicas, ficha_objeto
@@ -96,7 +96,7 @@ def presentar(build: Build, pet: Peticion, c, ctx: Contexto, ev: dict, extra: di
 def meta():
     c = cat()
     return {
-        "version": c.version, "generado": c.generado, "resumen": c.resumen(),
+        "version": c.version, "generado": c.generado, "resumen": c.resumen(), "version_app": __version__,
         "clases": [{"clave": k, "nombre": n, "elementos": list(els), "icono": C.ICONO_CLASE.get(k),
                     "perfil": C.PERFIL_CLASE.get(k)} for k, (n, els) in C.CLASES.items()],
         "sublimaciones": sorted({s.nombre for s in c.sublis.values() if s.modelada}),

@@ -35,6 +35,7 @@ code { background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
 .marca { display: flex; gap: 12px; align-items: center; }
 .logo { width: 34px; height: 34px; filter: drop-shadow(0 0 8px rgba(245, 158, 11, .5)); }
 .marca h1 { font-size: 20px; letter-spacing: .5px; }
+.ver-app { font-size: 11px; font-weight: 500; color: var(--muy-tenue); border: 1px solid var(--borde-2); border-radius: 99px; padding: 1px 7px; vertical-align: middle; }
 .marca p { margin: 0; color: var(--tenue); font-size: 12px; }
 .chip-datos { background: var(--panel); border: 1px solid var(--borde-2); border-radius: 99px; padding: 6px 14px; cursor: pointer; color: var(--tenue); }
 .chip-datos:hover { border-color: var(--acento); color: var(--texto); }
