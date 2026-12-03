@@ -107,6 +107,16 @@ EM         = EM_normal + %crítico × (EM_crítico − EM_normal)
 - Rarezas (campo `rarity`): 0 Común · 1 Inusual · 2 Raro · 3 Mítico · 4 Legendario · 5 Reliquia ·
   6 Recuerdo · 7 Épico.
 
+- **Desenlace** convierte el dominio crítico en elemental **al empezar el combate**, antes de que se comprueben
+  condiciones "al empezar el primer turno" como "secundarios ≤ 0": con Desenlace se pueden llevar objetos con
+  dominio crítico junto a Neutralidad o Ambición (consejo de un jugador veterano). El motor aplica la conversión
+  antes de comprobar esas condiciones.
+- **"Con PV > 90 %"** (Fuerza Vital, Agilidad Vital, Carnicería, Influjo Vital…): en combates cortos se cumple
+  casi siempre, así que cuenta como permanente, también para los mínimos de PA/PM (p. ej. Caparazón II −1 PA
+  compensado con Fuerza Vital +1 PA). En combates largos, uso estimado del 60 %.
+- **% de resistencia mínima por elemento** (p. ej. 80 % → 722 de resistencia plana en cada elemento): se exige
+  sobre la resistencia garantizada (sin efectos situacionales), repartiendo de forma óptima los objetos de
+  "resistencia en N elementos".
 - **Condiciones de equipo** (p. ej. Botas sombrías: «PW máx. ≤ 4»): el JSON oficial y la enciclopedia de
   wakfu.com no las publican; se leen de la API pública de Wakfuli (expresiones del cliente del juego, como
   `GetCharacMax("WP") <= 4`) y se comprueban sobre la ficha **fuera de combate** (objetos + características +

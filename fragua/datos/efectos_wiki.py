@@ -108,7 +108,7 @@ def _cabecera(t: str) -> dict | None:
     if m:
         cond += [("alcance", "<=", int(m.group(1))), ("alcance", ">=", int(m.group(1)))]
     if re.search(r"hp are above 90%", s):
-        up = 0.6
+        up = "hp90"
     elif re.search(r"80% or more of their hp", s):
         up = 0.7
     elif re.search(r"hp are (at )?less than 50%", s):

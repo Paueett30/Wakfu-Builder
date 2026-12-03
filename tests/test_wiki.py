@@ -29,7 +29,7 @@ def test_modelos_automaticos():
                          "→ 10% Critical Hit", "→ 10% damage inflicted on critical hit"], None)
     assert med["cond"] == [("anticipacion", ">=", 40)] and med["fijo"] == {"critico": 10.0, "di_critico": 10.0}
     carn = W.modelo_auto(["When HP are above 90%:", "→ {{se|base=15|scale=15}}% of level in Elemental Mastery"], 6)
-    assert carn["pct_nivel"] == {"dom_elem": 15.0} and carn["uptime"] == 0.6
+    assert carn["pct_nivel"] == {"dom_elem": 15.0} and carn["uptime"] == "hp90"
     assert W.modelo_auto(["Regains 1 AP on killing an enemy (2 activations per turn)"], 4) is None
 
 

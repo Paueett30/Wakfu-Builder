@@ -166,6 +166,8 @@ class Catalogo:
                 if (modelo and not modelo.get("parcial") and not modelo.get("cond")
                         and not modelo.get("pct_nivel") and not modelo.get("pct_fijo")):
                     up = modelo.get("uptime", 1.0)
+                    if up == "hp90":
+                        up = 0.6   # objetos: valor fijo (no dependen de la petición)
                     if isinstance(up, (int, float)):
                         destino = o["stats_estado"] if up >= 0.999 else o["stats_estado_cond"]
                         f = 1.0 if up >= 0.999 else up

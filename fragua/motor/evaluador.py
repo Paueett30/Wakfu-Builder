@@ -50,7 +50,9 @@ class Contexto:
     # factor de uso de un efecto situacional
     def uptime(self, ef: dict) -> float:
         u = ef.get("uptime", 1.0)
-        if u == "berserker":
+        if u == "hp90":
+            u = 1.0 if self.combate_corto else 0.6
+        elif u == "berserker":
             u = self.u_bers
         elif isinstance(u, dict):
             u = u.get(self.pet.modo, 1.0)
@@ -249,6 +251,16 @@ def totales(build: Build, ctx: Contexto) -> dict:
                     f[s] += v
                 else:
                     c[s] += v * a["uptime"]
+        # Desenlace convierte "al empezar el combate", ANTES de que se comprueben condiciones como
+        # "secundarios <= 0" (al empezar el primer turno): por eso se aplica aquí.
+        for a in activas:
+            sb_ = cat.sublis[a["estado"]]
+            if a["activa"] and sb_.modelada and sb_.efecto.get("convertir"):
+                de, a_ = sb_.efecto["convertir"]
+                v = f.get(de, 0)
+                f[a_] += v
+                f[de] = 0
+                a["_conv"] = (de, a_, v)
         return f, c
 
     # condiciones sobre estadísticas (se comprueban sin la contribución propia)
@@ -271,14 +283,11 @@ def totales(build: Build, ctx: Contexto) -> dict:
             break
     f, c = recalcula()
 
-    # Desenlace: convierte el dominio crítico en elemental
+    # Desenlace: deja constancia de lo convertido (ya aplicado en recalcula)
     for a in activas:
-        sb = cat.sublis[a["estado"]]
-        if a["activa"] and sb.modelada and sb.efecto.get("convertir"):
-            de, a_ = sb.efecto["convertir"]
-            f[a_] += f.get(de, 0)
-            a["stats"] = {a_: f.get(de, 0), de: -f.get(de, 0)}
-            f[de] = 0
+        if a["activa"] and a.get("_conv"):
+            de, a_, v = a.pop("_conv")
+            a["stats"] = {a_: v, de: -v}
 
     for a in activas:
         if a["activa"]:
@@ -341,6 +350,9 @@ def evaluar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto | None = N
     dom_e, asig_dom = repartir(t["multi_dom"], base_dom, ctx.E)
     base_res = {e: tot["res_elem"] + tot[f"res_{e}"] for e in C.ELEMENTOS}
     res_e, asig_res = repartir(t["multi_res"], base_res, [])
+    # resistencia garantizada (sin efectos situacionales): la que cuenta para el mínimo de % por elemento
+    base_res_f = {e: f.get("res_elem", 0) + f.get(f"res_{e}", 0) for e in C.ELEMENTOS}
+    res_e_firme, _ = repartir(t["multi_res"], base_res_f, [])
 
     # Supervivencia
     pv = (ctx.pv_base + tot["pv"]) * (1 + tot["pv_pct"] / 100)
@@ -376,6 +388,7 @@ def evaluar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto | None = N
             "mult_dano": round(1 + (d + estilo) / 100, 2),
             "mult_cura": round(1 + (d + estilo + tot["dom_cura"]) / 100, 2),
             "res": round(res_e[e]), "res_pct": round(pct_res(res_e[e]), 1),
+            "res_firme": round(res_e_firme[e]), "res_pct_firme": round(pct_res(res_e_firme[e]), 1),
         }
 
     desglose = {}

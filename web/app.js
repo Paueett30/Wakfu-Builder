@@ -156,7 +156,8 @@ function ayudaPrioridad() {
   $("#ayudaPrioridad").textContent = `1 % más de PV efectivos vale un ${Math.round(l * 100)} % de 1 % de daño (×2 en tanque, ×1,6 en PvP, ×1,25 en melé).`;
 }
 const MINIMOS = [["pa", "PA", "Puntos de acción"], ["pm", "PM", "Puntos de movimiento"], ["alcance", "Alcance", "Alcance de hechizos"],
-  ["pw", "PW", "Puntos de wakfu"], ["critico", "% Crítico", "Golpe crítico mínimo"], ["res_media", "Res. media", "Resistencia elemental media"]];
+  ["pw", "PW", "Puntos de wakfu"], ["critico", "% Crítico", "Golpe crítico mínimo"], ["res_pct", "% Res. (cada elem.)", "% de resistencia en cada elemento, p. ej. 80"],
+  ["res_media", "Res. media", "Resistencia elemental media (plana)"]];
 function pintarMinimos() {
   const p = S.pet;
   $("#minimos").innerHTML = MINIMOS.map(([k, n, d]) => `
@@ -168,7 +169,7 @@ function pintarMinimos() {
       <input type="number" value="${p.maximos.critico ?? ""}" placeholder="—"><button data-d="1" type="button">+</button></div></div>`;
   $$("#minimos .stepper").forEach((st) => {
     const k = st.dataset.k, inp = $("input", st);
-    const paso = k === "res_media" ? 25 : k.includes("critico") ? 5 : 1;
+    const paso = k === "res_media" ? 25 : k === "res_pct" ? 5 : k.includes("critico") ? 5 : 1;
     const set = (v) => {
       const dest = k === "max_critico" ? p.maximos : p.minimos, clave = k === "max_critico" ? "critico" : k;
       if (v === "" || v == null || (+v <= 0 && k !== "max_critico")) { delete dest[clave]; inp.value = ""; } else { dest[clave] = +v; inp.value = +v; }

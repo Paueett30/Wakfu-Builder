@@ -136,7 +136,12 @@ def minimos_incumplidos(pet: Peticion, evaluacion: dict) -> list[str]:
     f = evaluacion["firmes"]
     out = []
     for s, v in pet.minimos.items():
-        if s == "res_media":
+        if s == "res_pct":
+            plana = C.res_plana_para_pct(v)
+            for e, d in evaluacion["elementos"].items():
+                if d["res_firme"] + 1e-6 < plana:
+                    out.append(f"Resistencia {e} {d['res_pct_firme']:g} % ({d['res_firme']}) < {v:g} % ({plana})")
+        elif s == "res_media":
             media = sum(e["res"] for e in evaluacion["elementos"].values()) / 4
             if media + 1e-6 < v:
                 out.append(f"Resistencia media {media:.0f} < {v:g}")

@@ -393,6 +393,7 @@ class Optimizador:
         self.act_sub: dict[int, int] = {}
         self.conv: list = []
         self.Fficha = None
+        self.cond_pend = []
         if pet.opti:
             self._opti(F, Cn, suma_x)
         if self.Fficha is None:
@@ -465,7 +466,9 @@ class Optimizador:
 
         # --- mínimos y máximos del usuario (sobre totales firmes)
         for s, v in pet.minimos.items():
-            if s == "res_media":
+            if s == "res_pct":
+                self._res_por_elemento(F, cand, C.res_plana_para_pct(v))
+            elif s == "res_media":
                 lin = Lin().add_lin(F["res_elem"]).add_lin(F["res_multi"])
                 for e in C.ELEMENTOS:
                     lin.add_lin(F[f"res_{e}"], 0.25)
@@ -475,6 +478,14 @@ class Optimizador:
         for s, v in pet.maximos.items():
             if s in F:
                 m.restr(F[s], ub=v)
+        # condiciones de las sublimaciones, sobre los totales finales (sin la contribución propia)
+        for s, op, val, act, propio, firme in self.cond_pend:
+            expr = Lin().add_lin(F[s]).add_lin(propio, -1 if firme else 0)
+            M = BIGM.get(s, BIGM_DEF)
+            if op == "<=":
+                m.restr(Lin().add_lin(expr).add(act, M), ub=val + M)
+            else:
+                m.restr(Lin().add_lin(expr).add(act, -M), lb=val - M)
         for stat, op, v in ARQUETIPOS[self.arquetipo]["restr"]:
             # "secundarios <= 0" = cada dominio secundario por separado (no la suma)
             for s in (C.SECUNDARIOS if stat == "secundarios" else [stat]):
@@ -482,6 +493,28 @@ class Optimizador:
                     m.restr(F[s], ub=v)
                 else:
                     m.restr(F[s], lb=v)
+
+    def _res_por_elemento(self, F, cand, minimo: float):
+        """Resistencia de CADA elemento >= mínimo. Los objetos con "resistencia en N elementos" se
+        reparten con variables binarias y_{i,k,e} (el jugador elige los elementos al identificar)."""
+        m = self.m
+        res = {e: Lin().add_lin(F["res_elem"]).add_lin(F[f"res_{e}"]) for e in C.ELEMENTOS}
+        for grupo, objs in cand.items():
+            for o in objs:
+                xi = self.x[o["id"]]
+                for k, (v, n) in enumerate(o["multi_res"]):
+                    ys = []
+                    for e in C.ELEMENTOS:
+                        y = m.bin(f"yres_{o['id']}_{k}_{e}")
+                        m.restr(Lin().add(y, 1).add(xi, -1), ub=0)
+                        res[e].add(y, v)
+                        ys.append(y)
+                    lin = Lin().add(xi, -min(n, 4))
+                    for y in ys:
+                        lin.add(y, 1)
+                    m.restr(lin, lb=0, ub=0)
+        for e in C.ELEMENTOS:
+            m.restr(res[e], lb=minimo)
 
     def _opti(self, F, Cn, suma_x):
         pet, cat, ctx, m = self.pet, self.cat, self.ctx, self.m
@@ -620,8 +653,10 @@ class Optimizador:
         if ef.get("convertir"):
             de, a_ = ef["convertir"]
             t = m.var(0, BIGM_DEF, False, f"conv_{sb.estado}")
-            m.restr(Lin().add(t, 1).add_lin(F[de], -1), ub=0)
-            m.restr(Lin().add(t, 1).add(a, -BIGM_DEF), ub=0)
+            previo = Lin().add_lin(F[de])
+            m.restr(Lin().add(t, 1).add_lin(previo, -1), ub=0)                    # t <= dominio crítico
+            m.restr(Lin().add(t, 1).add(a, -BIGM_DEF), ub=0)                       # t = 0 si no está activa
+            m.restr(Lin().add(t, 1).add_lin(previo, -1).add(a, -BIGM_DEF), lb=-BIGM_DEF)   # activa: t = 100 %
             F[a_].add(t, 1)
             F[de].add(t, -1)
             self.conv.append(t)
@@ -631,13 +666,9 @@ class Optimizador:
                 continue
             st = stat.replace("_base", "")
             # "secundarios <= 0": una restricción por cada dominio secundario (no la suma)
+            # se crean al final de construir(), con los totales ya completos (p. ej. tras Desenlace)
             for s in (C.SECUNDARIOS if st == "secundarios" else [st]):
-                expr = Lin().add_lin(F[s]).add_lin(propio.get(s, Lin()), -1 if up >= 0.999 else 0)
-                M = BIGM.get(s, BIGM_DEF)
-                if op == "<=":
-                    m.restr(Lin().add_lin(expr).add(a, M), ub=val + M)
-                else:
-                    m.restr(Lin().add_lin(expr).add(a, -M), lb=val - M)
+                self.cond_pend.append((s, op, val, a, propio.get(s, Lin()), up >= 0.999))
 
     # -------------------------------------------------------------- objetivo
     def objetivo(self, p: dict):

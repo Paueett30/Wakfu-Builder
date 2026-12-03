@@ -25,7 +25,9 @@ Campos de cada efecto:
 """
 from __future__ import annotations
 
-UP_HP90 = 0.6   # "si los PV son > 90 %": suele cumplirse al principio y en combates controlados
+# "si los PV son > 90 %": en combates cortos (matar en el turno 1-2) casi siempre se cumple -> cuenta
+# como permanente (también para los mínimos de PA/PM); en combates largos, 60 % del tiempo.
+UP_HP90 = "hp90"
 
 CLASICAS: dict[str, dict] = {
     # --- Crítico ---

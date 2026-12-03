@@ -242,6 +242,13 @@ def puntos_por_rama(nivel: int, extra: int = 0) -> dict[str, int]:
     return res
 
 
+def res_plana_para_pct(pct: float) -> int:
+    """Resistencia plana necesaria para un % de reducción: %res = 1 − 0,8^(res/100)."""
+    import math
+    pct = min(max(pct, 0.0), 90.0)
+    return math.ceil(100 * math.log(1 - pct / 100) / math.log(0.8) - 1e-9)
+
+
 def pv_base(nivel: int) -> int:
     return 50 + 10 * nivel
 
