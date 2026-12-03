@@ -15,7 +15,7 @@ const S = {
     prioridad: "equilibrado", modo: "pve", opti: false, blancos: false, nivel_pergamino: 3, arquetipo: "auto",
     minimos: { pa: 11, pm: 5 }, maximos: {}, permitir_reliquia: true, permitir_epico: true, excluir: [], fijar: {},
     incluir_ocultos: false, puntos_extra: 0, uso_espalda: null, uso_berserker: null, uso_indirecto: 0, tiempo_max: null,
-    combate_corto: null, excluir_sublis: [],
+    combate_corto: null, excluir_sublis: [], res_auto: true,
   },
   res: null,          // último resultado mostrado
   modificado: false,
@@ -108,6 +108,7 @@ function pintarControles() {
   };
   numCampo("#numExtra", "puntos_extra"); numCampo("#numEspalda", "uso_espalda", 100); numCampo("#numBerserker", "uso_berserker", 100);
   numCampo("#numIndirecto", "uso_indirecto", 100); numCampo("#numTiempo", "tiempo_max");
+  resEstandar(true);
   pintarMinimos(); pintarNivel(); pintarFijados();
 }
 function claseActual() { return S.meta.clases.find((c) => c.clave === S.pet.clase) || S.meta.clases[0]; }
@@ -173,6 +174,7 @@ function pintarMinimos() {
     const set = (v) => {
       const dest = k === "max_critico" ? p.maximos : p.minimos, clave = k === "max_critico" ? "critico" : k;
       if (v === "" || v == null || (+v <= 0 && k !== "max_critico")) { delete dest[clave]; inp.value = ""; } else { dest[clave] = +v; inp.value = +v; }
+      if (k === "res_pct") p.res_auto = false;
       guardarLocal();
     };
     inp.onchange = () => set(inp.value);
@@ -183,7 +185,7 @@ function pintarNivel() {
   const p = S.pet;
   $("#niveles").innerHTML = S.meta.niveles.map((n) => `<button data-n="${n}" class="${n === p.nivel ? "activo" : ""}">${n}</button>`).join("");
   $("#rngNivel").value = p.nivel; $("#numNivel").value = p.nivel;
-  const set = (n) => { p.nivel = Math.max(1, Math.min(245, +n || 1)); $("#rngNivel").value = p.nivel; $("#numNivel").value = p.nivel;
+  const set = (n) => { p.nivel = Math.max(1, Math.min(245, +n || 1)); resEstandar(); $("#rngNivel").value = p.nivel; $("#numNivel").value = p.nivel;
     $$("#niveles button").forEach((b) => b.classList.toggle("activo", +b.dataset.n === p.nivel)); ayudaCombate(); guardarLocal(); };
   $("#niveles").onclick = (e) => { const b = e.target.closest("button"); if (b) set(b.dataset.n); };
   $("#rngNivel").oninput = (e) => set(e.target.value);
@@ -256,8 +258,28 @@ function mostrar(d) {
   pintarCaracs(d);
 }
 
+// Estándar de la comunidad: a nivel 200+ se juega con al menos 80 % de resistencia en cada elemento.
+const RES_ESTANDAR = { nivel: 200, pct: 80 };
+function resEstandar(silencioso) {
+  const p = S.pet;
+  if (p.res_auto === false) return;
+  const antes = p.minimos.res_pct;
+  if (p.nivel >= RES_ESTANDAR.nivel) p.minimos.res_pct = RES_ESTANDAR.pct;
+  else if (p.res_auto) delete p.minimos.res_pct;
+  p.res_auto = true;
+  if (antes !== p.minimos.res_pct) {
+    if (!silencioso) {
+      pintarMinimos();
+      toast(p.minimos.res_pct ? `Nivel ${p.nivel}: mínimo de ${RES_ESTANDAR.pct} % de resistencia en cada elemento (estándar). Puedes cambiarlo.` : "Mínimo de resistencia quitado (por debajo de nivel 200).");
+    }
+  }
+}
 function pintarAvisos(d) {
   const a = [];
+  const peor = Math.min(...Object.values(d.evaluacion.elementos).map((e) => e.res_pct_firme ?? e.res_pct));
+  if (d.peticion.nivel >= RES_ESTANDAR.nivel && peor < RES_ESTANDAR.pct) {
+    a.push(`<div class="info">La resistencia más baja es ${fmt(peor, 1)} %: por debajo del ${RES_ESTANDAR.pct} % habitual a nivel ${RES_ESTANDAR.nivel}+. Pon «% Res.» = ${RES_ESTANDAR.pct} en los mínimos para exigirlo.</div>`);
+  }
   d.errores.forEach((e) => a.push(`<div class="aviso">⚠ Regla del juego: ${esc(e)}</div>`));
   d.minimos.forEach((e) => a.push(`<div class="aviso">⚠ No cumple tu mínimo: ${esc(e)}</div>`));
   const inact = d.evaluacion.sublimaciones.filter((s) => s.modelada && !s.activa);
