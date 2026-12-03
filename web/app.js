@@ -323,11 +323,18 @@ function barraElem(e, valor, max, txtValor, sub, apagado) {
     <div class="barra"><i style="width:${Math.max(0, Math.min(100, (valor / max) * 100))}%"></i></div>
     <div class="val">${txtValor}<small>${sub}</small></div></div>`;
 }
+// Desenlace: dominio crítico convertido en elemental al empezar el combate
+function conversionCritico(ev) {
+  const s = (ev.sublimaciones || []).find((x) => x.activa && x.stats && x.stats.dom_critico < 0 && x.stats.dom_elem > 0);
+  return s ? { nombre: s.nombre, valor: s.stats.dom_elem } : null;
+}
 function pintarElementosRes(ev, p) {
   const els = ev.elementos, maxD = Math.max(1, ...Object.values(els).map((e) => e.dominio));
+  const conv = conversionCritico(ev);
   const est = ev.dominio_estilo;
   const nomEst = { melee: "melé", distancia: "distancia", ambos: "melé/dist." }[p.estilo];
   $("#panelDominios").innerHTML = `<h3>Dominios <small>equipo + características (como en la ficha del juego)</small></h3>` +
+    (conv ? `<div class="conv-nota">Incluye <b>+${fmt(conv.valor)}</b> de dominio crítico convertido en elemental por <b>${esc(conv.nombre)}</b> al empezar el combate.</div>` : "") +
     Object.entries(els).map(([e, x]) => barraElem(e, x.dominio, maxD, `<b>${fmt(x.dominio)}</b> dominio`,
       `+${fmt(est)} ${nomEst} · daño ×${x.mult_dano}${ev.pesos.cura ? ` · cura ×${x.mult_cura}` : ""}`, !x.elegido)).join("");
   $("#panelRes").innerHTML = `<h3>Resistencias <small>% (valor) · tope 90 %</small></h3>` +
@@ -345,6 +352,8 @@ function pintarOtras(ev) {
     ["voluntad", `${fmt(f.voluntad || 0)} Voluntad`], ["res_critica", `${fmt(f.res_critica || 0)} Res. crítica`], ["res_espalda", `${fmt(f.res_espalda || 0)} Res. espalda`],
     ["armadura_dada", `${fmt(f.armadura_dada || 0)} % Armadura dada`], ["armadura_recibida", `${fmt(f.armadura_recibida || 0)} % Armadura recibida`],
   ].filter(([k]) => k === "pv" || f[k]);
+  const conv = conversionCritico(ev);
+  if (conv) lista.push(["dom_critico_conv", `<span title="Al empezar el combate, ${esc(conv.nombre)} convierte el 100 % del dominio crítico en dominio elemental (ya sumado en los dominios de arriba)">${fmt(conv.valor)} Dominio crítico → elemental (${esc(conv.nombre)})</span>`]);
   const conds = Object.entries(c).map(([k, v]) => `<span class="chip cond" title="sublimación situacional, ya multiplicada por su uso estimado">+${fmt(v, 1)} ${esc(S.meta.stats[k]?.nombre || k)} (condicional)</span>`);
   $("#panelOtras").innerHTML = `<h3>Otras estadísticas <small>sin pasivas, comida ni bonus de gremio; crítico efectivo ${fmt(ev.critico_efectivo)} %</small></h3>
     <div class="chips">${lista.map(([, t]) => `<span class="chip">${t}</span>`).join("")}${conds.join("")}</div>`;
