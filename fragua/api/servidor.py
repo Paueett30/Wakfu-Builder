@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from fragua import __version__, config
@@ -28,6 +28,7 @@ from fragua.reglas import sublimaciones as SUB
 app = FastAPI(title="Fragua · Optimizador de equipo para Wakfu")
 _lock = threading.Lock()
 _estado_actualizacion = {"en_curso": False, "mensaje": "", "version": None}
+RES_ESTANDAR = {"nivel": 200, "pct": 80}
 _ICONOS_FALTAN: set[tuple[str, str]] = set()
 
 
@@ -118,7 +119,11 @@ def meta():
 def api_optimizar(datos: dict):
     c = cat()
     pet = Peticion.desde_dict(datos)
-    pet.tiempo_max = max(3.0, min(90.0, float(datos.get("tiempo_max", 25 if pet.opti else 10))))
+    pet.tiempo_max = max(3.0, min(90.0, float(datos.get("tiempo_max", 40 if pet.opti else 10))))
+    # Estándar a nivel 200+: 80 % de resistencia en cada elemento, salvo que el usuario lo haya
+    # quitado a mano (res_auto = false). También protege si el navegador usa una interfaz antigua.
+    if datos.get("res_auto") is not False and pet.nivel >= RES_ESTANDAR["nivel"] and "res_pct" not in pet.minimos:
+        pet.minimos["res_pct"] = RES_ESTANDAR["pct"]
     with _lock:   # un cálculo a la vez (SCIP usa toda la CPU)
         r = optimizar(pet, c)
     if r["build"] is None:
@@ -252,7 +257,8 @@ def datos_actualizar():
             generar_catalogo(v, forzar_wiki=True)
             _estado_actualizacion["mensaje"] = "Condiciones de equipo (Wakfuli)…"
             from fragua.datos import condiciones
-            condiciones.descargar(forzar=True, log=lambda m: _estado_actualizacion.update(mensaje=m))
+            # las condiciones tardan ~25 min en bajarse: se reutilizan si tienen menos de 7 días
+            condiciones.descargar(max_dias=7, log=lambda m: _estado_actualizacion.update(mensaje=m))
             CAT.cargar.cache_clear()
             _estado_actualizacion.update(mensaje=f"Datos actualizados a {v}", version=v)
         except Exception as e:  # noqa: BLE001
@@ -302,7 +308,19 @@ async def _errores(_req, exc: HTTPException):
 
 @app.get("/")
 def raiz():
-    return FileResponse(config.WEB / "index.html")
+    # la versión en las URLs de app.js/estilos.css obliga al navegador a no usar una copia vieja
+    html = (config.WEB / "index.html").read_text(encoding="utf-8")
+    html = html.replace('href="estilos.css"', f'href="estilos.css?v={__version__}"')
+    html = html.replace('src="app.js"', f'src="app.js?v={__version__}"')
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
+@app.middleware("http")
+async def _sin_cache(request, call_next):
+    r = await call_next(request)
+    if request.url.path.endswith((".js", ".css", ".html")) or request.url.path == "/":
+        r.headers["Cache-Control"] = "no-cache"
+    return r
 
 
 app.mount("/", StaticFiles(directory=str(config.WEB)), name="web")
