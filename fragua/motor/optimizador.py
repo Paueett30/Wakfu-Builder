@@ -20,7 +20,7 @@ import numpy as np
 from ortools.linear_solver import pywraplp
 
 from fragua.datos.catalogo import Catalogo, Sublimacion
-from fragua.motor.evaluador import LN125, Contexto, condicion_estatica, evaluar
+from fragua.motor.evaluador import LN125, Contexto, condicion_estatica, evaluar, rompe_igualdad
 from fragua.motor.modelo import Build, Peticion
 from fragua.motor.validador import minimos_incumplidos, validar
 from fragua.reglas import constantes as C
@@ -662,6 +662,14 @@ class Optimizador:
                 lin = None
             if lin is not None:
                 m.restr(Lin().add(a, 1).add_lin(lin, -1), ub=0)
+        # 3 dominios elementales iguales (Elementalismo): ningún objeto que dé dominio solo a algunos
+        if ef.get("iguales"):
+            for grupo, objs in self.cand.items():
+                cap, lin = (2 if grupo == "anillo" else 1), Lin()
+                for o in objs:
+                    if rompe_igualdad(o):
+                        lin.add(self.x[o["id"]], 1)
+                m.restr(lin.add(a, cap), ub=cap)
         # conversión (Desenlace)
         if ef.get("convertir"):
             de, a_ = ef["convertir"]

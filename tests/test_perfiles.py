@@ -103,3 +103,31 @@ def test_tymador_suma_mele_y_distancia(cat):
         return evaluar(b, Peticion.desde_dict({"clase": "tymador", "nivel": 200, "estilo": "ambos", **kw}), cat)["dominio_estilo"]
     assert estilo() == 240
     assert estilo(perfil_clase=False) == 120
+
+
+def test_bombas_del_tymador_son_dano_indirecto(cat):
+    """Consejo de jugador + guía de MethodWakfu: las bombas hacen daño indirecto, Ruina debe contar."""
+    def u(**kw):
+        return Contexto(Peticion.desde_dict({"clase": "tymador", "nivel": 200, **kw}), cat).u_ind
+    assert u() == 0.7
+    assert u(uso_indirecto=0) == 0          # lo que escribe el usuario manda
+    assert u(perfil_clase=False) == 0 == u(clase="yopuka")
+    r = optimizar(Peticion.desde_dict({"clase": "tymador", "nivel": 200, "estilo": "ambos", "opti": True, "blancos": True,
+                                       "prioridad": "dano", "minimos": {"pa": 11, "pm": 5}, "tiempo_max": 30}), cat)
+    assert r["errores"] == [] and r["minimos"] == []
+    assert r["evaluacion"]["firmes"].get("indirecto", 0) >= 15
+    assert "Ruina" in {s["nombre"] for s in r["evaluacion"]["sublimaciones"] if s["activa"]}
+
+
+def test_elementalismo_exige_dominios_iguales(cat):
+    sb = next(s for s in cat.sublis.values() if s.nombre_fr == "Elémentalisme")
+    pid = sb.pergaminos[1]
+    libres = [o for o in cat.por_grupo["casco"] if o["nivel"] <= 200 and not o["condiciones"] and not o["epico"]]
+    igual = next(o for o in libres if not o["multi_dom"] and o["stats"].get("dom_elem", 0) > 0)
+    desigual = next(o for o in libres if o["multi_dom"])
+    epico = next(o for o in cat.por_grupo["capa"] if o["epico"] and o["nivel"] <= 200 and not o["multi_dom"]
+                 and not any(f"dom_{e}" in o["stats"] for e in C.ELEMENTOS))
+    pet = Peticion.desde_dict({"clase": "yopuka", "nivel": 200, "opti": True})
+    for casco, activa in ((igual, True), (desigual, False)):
+        ev = evaluar(Build(objetos={"casco": casco["id"], "capa": epico["id"]}, epica=pid), pet, cat)
+        assert next(s for s in ev["sublimaciones"] if s["estado"] == sb.estado)["activa"] is activa

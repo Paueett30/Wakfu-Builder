@@ -35,7 +35,7 @@ nivel, elementos, rol, estilo, prioridad y enfoque PvE/PvP, y lo **explica pieza
 - **Perfil de clase y combates cortos**: consejos de juego (p. ej. el Belíade gasta mucho PW → Temporización no le
   suma, Fuerza bruta sí, mínimo sugerido de 6 PW; desde nivel 200 se busca matar en el turno 1, así que los bonus
   del turno siguiente valen poco). Cada clase tiene sus pesos: Sacrógrito berserker, Hipermago con todo el dominio
-  en un solo elemento (Corazón de Luz), Tymador sumando melé y distancia, Sram por la espalda… Se desactiva con
+  en un solo elemento (Corazón de Luz), Tymador con bombas (daño indirecto) y sumando melé y distancia, Sram por la espalda… Se desactiva con
   «Adaptar el set a la clase». Tabla y fuentes en `docs/REGLAS.md` §9; ampliable en `PERFIL_CLASE`
   (`fragua/reglas/constantes.py`).
 

@@ -185,6 +185,7 @@ CLASES = {  # verificado en wakfu.com (pestañas de hechizos elementales)
 #   uso_berserker   fracción del daño que hace con PV < 50 %, por rol (por defecto, 0.1)
 #   uso_espalda     fracción de golpes por la espalda, por modo (por defecto, 0.3 / 0.2)
 #   elemental       False: en automático no se prueba «elemental puro» (nadie lo juega en la muestra)
+#   uso_indirecto   fracción de su daño que es indirecto: bombas, venenos, torretas… (por defecto, 0)
 #   voluntad        True: su kit retira PA/PM, así que la voluntad vale más
 #   suma_estilos    True: su kit convierte melé en distancia y al revés, así que cuentan enteros los dos
 #   mono            su kit copia el dominio elemental MÁS ALTO a cualquier elemento:
@@ -202,18 +203,20 @@ PERFIL_CLASE = {
                  "nota": "cura y pega a distancia: el dominio espalda apenas le aporta"},
     "yopuka": {"estilo": "melee", "elemental": False, "nota": "pega a melé: va con dominio de melé, no elemental puro"},
     "ocra": {"estilo": "distancia", "nota": "pega a distancia"},
-    "sadida": {"estilo": "distancia", "voluntad": True,
-               "nota": "suele ir a distancia y retira PM: la voluntad le sirve"},
+    "sadida": {"estilo": "distancia", "uso_indirecto": 0.4, "voluntad": True,
+               "nota": "suele ir a distancia, retira PM (la voluntad le sirve) y parte de su daño son venenos, que es indirecto"},
     "sacrogrito": {"estilo": "melee",
                    "uso_berserker": {"dano": 0.9, "hibrido": 0.9, "tanque": 0.3},
                    "nota": "para hacer daño juega por debajo del 50 % de vida: el dominio berserker cuenta casi "
                            "entero, nunca se acepta en negativo y los bonus de «vida alta» casi no cuentan. Si prefieres un set sin "
                            "secundarios, elige el arquetipo «Elemental puro»"},
-    "tymador": {"estilo": "ambos", "suma_estilos": True, "elemental": False, "uso_espalda": {"pve": 0.4, "pvp": 0.3},
-                "nota": "Huidizo convierte el melé en distancia y Ruin la distancia en melé: se suman los dos dominios"},
-    "uginak": {"estilo": "melee", "elemental": False, "voluntad": True,
-               "nota": "pega a melé y retira PM: la voluntad le sirve"},
-    "steamer": {"estilo": "distancia", "nota": "suele ir a distancia"},
+    "tymador": {"estilo": "ambos", "uso_indirecto": 0.7, "suma_estilos": True, "elemental": False, "uso_espalda": {"pve": 0.4, "pvp": 0.3},
+                "nota": "la mayor parte de su daño son bombas, que es daño indirecto (Ruina, Valor añadido…). Además Huidizo "
+                        "convierte el melé en distancia y Ruin al revés: se suman los dos dominios"},
+    "uginak": {"estilo": "melee", "uso_indirecto": 0.4, "elemental": False, "voluntad": True,
+               "nota": "pega a melé, retira PM (la voluntad le sirve) y parte de su daño es indirecto"},
+    "steamer": {"estilo": "distancia", "uso_indirecto": 0.5,
+                "nota": "suele ir a distancia y el daño de su torreta es indirecto"},
     "selotrop": {"estilo": "distancia", "nota": "suele ir a distancia"},
     "hipermago": {"mono": {"factor": 1.2, "di": 30, "curas": 15},
                   "nota": "Corazón de Luz copia tu dominio elemental más alto (+20 %) al elemento que quieras: se "

@@ -68,6 +68,13 @@ CLASICAS: dict[str, dict] = {
     "Tellurisme": {"por_nivel": {"di": 4}, "elemento": "tierra", "texto": "+4 % de daños de tierra por nivel"},
     "Ventilation": {"por_nivel": {"di": 4}, "elemento": "aire", "texto": "+4 % de daños de aire por nivel"},
     "Ruine": {"por_nivel": {"indirecto": 5}, "texto": "+5 % de daño indirecto por nivel"},
+    "Ruine cyclique": {"por_nivel": {"indirecto": 10}, "uptime": 0.5, "texto": "+10 % de daño indirecto por nivel en los turnos pares"},
+    # Valor añadido: cada daño indirecto da −2 % directo y +2 % indirecto por nivel (tope 40 %, se pierde al
+    # empezar el turno). Fragua supone la mitad de 5 activaciones: −5 % directo / +5 % indirecto por nivel de
+    # media. «di» afecta a todo el daño, así que −10 directo / +10 indirecto = di −10 + indirecto +20.
+    "Valeur ajoutée": {"por_nivel": {"di": -10, "indirecto": 20}, "uptime": 0.5,
+                       "texto": "cada daño indirecto del turno: −2 % de daño directo y +2 % de indirecto por nivel (máx. 40 %). "
+                                "Fragua cuenta de media −5 % directo y +5 % indirecto por nivel"},
     # Fuerza bruta: −1 PW máx. por nivel; +2 % de daños por nivel por cada PW gastado en el turno (máx. 16 %).
     # Se supone que se gastan 3 PW por turno (clases que viven del PW) -> +6 % por nivel; a partir de
     # nivel 3 llega al tope de 16 %, así que se limita a nivel 2.
@@ -112,6 +119,7 @@ EPICAS: dict[str, dict] = {
     "Dénouement": {"convertir": ("dom_critico", "dom_elem"), "cond": [("critico", ">=", 40)], "texto": "convierte el 100 % del dominio crítico en dominio elemental con ≥ 40 % de crítico"},
     "Secret critique": {"fijo": {"critico": 30}, "cond": [("dom_critico", "<=", 0)], "texto": "+30 % de crítico si tu dominio crítico es ≤ 0"},
     "Concentration Elémentaire": {"fijo": {"di": 20, "curas": 20}, "elementos": ("max", 1), "texto": "+20 % de daños y curas (−30 % de dominio en los 3 elementos más bajos: solo sin penalización en monoelemento)"},
+    "Elémentalisme": {"fijo": {"di": 20, "curas": 20}, "iguales": True, "texto": "+20 % de daños y curas si empiezas con 3 dominios elementales iguales (Fragua lo exige sin objetos de «dominio en N elementos»)"},
     "Science du placement": {"fijo": {"res_elem": 50, "res_espalda": -200}, "texto": "+50 resistencia elemental y −200 resistencia por la espalda"},
     "Santé de fer": {"fijo": {"pv_pct": -30, "curas_recibidas": 30}, "texto": "−30 % de PV y +30 % de curas y armaduras recibidas"},
     "Maniement : Deux mains": {"fijo": {"pa": 2, "pm": -2}, "arma": "dos_manos", "texto": "+2 PA y −2 PM con arma a dos manos"},

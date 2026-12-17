@@ -14,7 +14,7 @@ const S = {
     clase: "yopuka", nivel: 200, elementos: ["fuego", "tierra", "aire"], rol: "dano", estilo: "melee",
     prioridad: "equilibrado", modo: "pve", opti: false, blancos: false, nivel_pergamino: 3, arquetipo: "auto",
     minimos: { pa: 11, pm: 5 }, maximos: {}, permitir_reliquia: true, permitir_epico: true, excluir: [], fijar: {},
-    incluir_ocultos: false, puntos_extra: 0, uso_espalda: null, uso_berserker: null, uso_indirecto: 0, tiempo_max: null,
+    incluir_ocultos: false, puntos_extra: 0, uso_espalda: null, uso_berserker: null, uso_indirecto: null, ind_auto: true, tiempo_max: null,
     combate_corto: null, excluir_sublis: [], res_auto: true, perfil_clase: true,
   },
   res: null,          // último resultado mostrado
@@ -123,6 +123,7 @@ function pintarUsos() {
   const bers = (perfil.uso_berserker || {})[p.rol] ?? u.berserker;
   const esp = (perfil.uso_espalda || {})[p.modo] ?? u.espalda[p.modo];
   $("#numBerserker").placeholder = Math.round(bers * 100);
+  $("#numIndirecto").placeholder = Math.round((perfil.uso_indirecto || 0) * 100);
   $("#numEspalda").placeholder = Math.round(esp * 100);
 }
 function claseActual() { return S.meta.clases.find((c) => c.clave === S.pet.clase) || S.meta.clases[0]; }
@@ -367,14 +368,14 @@ function pintarOtras(ev) {
     ["pv", `${fmt(ev.pv)} Puntos de vida`], ["critico", `${fmt(f.critico || 0)} % Golpe crítico`], ["anticipacion", `${fmt(f.anticipacion || 0)} % Anticipación`],
     ["dom_critico", `${fmt(f.dom_critico || 0)} Dominio crítico`], ["dom_espalda", `${fmt(f.dom_espalda || 0)} Dominio espalda`],
     ["dom_berserker", `${fmt(f.dom_berserker || 0)} Dominio berserker`], ["dom_cura", `${fmt(f.dom_cura || 0)} Dominio de cura`],
-    ["di", `${fmt(f.di || 0)} % Daños infligidos`], ["curas", `${fmt(f.curas || 0)} % Curas realizadas`],
+    ["di", `${fmt(f.di || 0)} % Daños infligidos`], ["indirecto", `${fmt(f.indirecto || 0)} % Daño indirecto`], ["curas", `${fmt(f.curas || 0)} % Curas realizadas`],
     ["placaje", `${fmt(f.placaje || 0)} Placaje`], ["esquiva", `${fmt(f.esquiva || 0)} Esquiva`], ["iniciativa", `${fmt(f.iniciativa || 0)} Iniciativa`],
     ["voluntad", `${fmt(f.voluntad || 0)} Voluntad`], ["res_critica", `${fmt(f.res_critica || 0)} Res. crítica`], ["res_espalda", `${fmt(f.res_espalda || 0)} Res. espalda`],
     ["armadura_dada", `${fmt(f.armadura_dada || 0)} % Armadura dada`], ["armadura_recibida", `${fmt(f.armadura_recibida || 0)} % Armadura recibida`],
   ].filter(([k]) => k === "pv" || f[k]);
   const conv = conversionCritico(ev);
   if (conv) lista.push(["dom_critico_conv", `<span title="Al empezar el combate, ${esc(conv.nombre)} convierte el 100 % del dominio crítico en dominio elemental (ya sumado en los dominios de arriba)">${fmt(conv.valor)} Dominio crítico → elemental (${esc(conv.nombre)})</span>`]);
-  const conds = Object.entries(c).map(([k, v]) => `<span class="chip cond" title="sublimación situacional, ya multiplicada por su uso estimado">+${fmt(v, 1)} ${esc(S.meta.stats[k]?.nombre || k)} (condicional)</span>`);
+  const conds = Object.entries(c).map(([k, v]) => `<span class="chip cond" title="sublimación situacional, ya multiplicada por su uso estimado">${v > 0 ? "+" : ""}${fmt(v, 1)} ${esc(S.meta.stats[k]?.nombre || k)} (condicional)</span>`);
   $("#panelOtras").innerHTML = `<h3>Otras estadísticas <small>sin pasivas, comida ni bonus de gremio; crítico efectivo ${fmt(ev.critico_efectivo)} %</small></h3>
     <div class="chips">${lista.map(([, t]) => `<span class="chip">${t}</span>`).join("")}${conds.join("")}</div>`;
 }
@@ -645,7 +646,9 @@ async function iniciar() {
   try { S.meta = await api("/api/meta"); }
   catch (e) { $("#vacio").innerHTML = `<h3>No hay datos del juego</h3><p>${esc(e.message)}</p>`; return; }
   const guardado = leerLocal();
-  if (guardado) S.pet = { ...S.pet, ...guardado };
+  // antes el daño indirecto vacío se guardaba como 0: ahora vacío = automático según la clase
+  if (guardado && !guardado.ind_auto && !guardado.uso_indirecto) guardado.uso_indirecto = null;
+  if (guardado) S.pet = { ...S.pet, ...guardado, ind_auto: true };
   if (!S.meta.clases.some((c) => c.clave === S.pet.clase)) S.pet.clase = "yopuka";
   $("#verApp").textContent = S.meta.version_app ? `v${S.meta.version_app}` : "";
   pintarControles();

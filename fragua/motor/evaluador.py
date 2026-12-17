@@ -43,7 +43,7 @@ class Contexto:
             else perfil.get("uso_berserker", {}).get(pet.rol, P.USO_BERSERKER)
         # quien juega berserker no quiere objetos que se lo dejen en negativo
         self.bers_no_neg = self.u_bers >= P.BERSERKER_JUGADO
-        self.u_ind = pet.uso_indirecto or 0.0
+        self.u_ind = pet.uso_indirecto if pet.uso_indirecto is not None else perfil.get("uso_indirecto", 0.0)
         self.fcrit = P.FRACCION_CRIT_RECIBIDO.get(pet.modo, 0.15)
         self.fback = P.FRACCION_ESPALDA_RECIBIDO.get(pet.modo, 0.2)
         self.util = P.utilidades(pet.rol, pet.estilo, pet.modo, bool(perfil.get("voluntad")))
@@ -116,6 +116,11 @@ def aplicar_efecto(ef: dict, nivel: int, ctx: Contexto) -> tuple[dict[str, float
     return dict(out), ctx.uptime(ef)
 
 
+def rompe_igualdad(o: dict) -> bool:
+    """¿El objeto da dominio a unos elementos y a otros no? (criterio prudente para Elementalismo)"""
+    return bool(o["multi_dom"]) or any(o["stats"].get(f"dom_{e}") for e in C.ELEMENTOS)
+
+
 def condicion_estatica(ef: dict, ctx: Contexto, grupos_arma: dict) -> str | None:
     """Condiciones que no dependen de estadísticas: armas, número de elementos, mínimos del usuario."""
     arma = ef.get("arma")
@@ -127,6 +132,8 @@ def condicion_estatica(ef: dict, ctx: Contexto, grupos_arma: dict) -> str | None
         return "requiere daga"
     if arma == "una_mano_sola" and (grupos_arma.get("dos_manos") or grupos_arma.get("segunda_tipo")):
         return "requiere arma a una mano sin segunda mano"
+    if ef.get("iguales") and grupos_arma.get("dominios_desiguales"):
+        return "requiere 3 dominios elementales iguales"
     el = ef.get("elementos")
     if el:
         op, n = el
@@ -204,6 +211,8 @@ def totales(build: Build, ctx: Contexto) -> dict:
             multi_dom.append((v, n, hueco))
         for v, n in o["multi_res"]:
             multi_res.append((v, n, hueco))
+        if rompe_igualdad(o):
+            grupos_arma["dominios_desiguales"] = True
         if o["grupo"] == "arma" and o["dos_manos"]:
             grupos_arma["dos_manos"] = True
         if o["grupo"] == "segunda_mano":

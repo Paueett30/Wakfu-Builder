@@ -227,6 +227,7 @@ más visitadas). La muestra indica qué se juega, no qué es óptimo.
 | Sram | espalda al 80 % (PvP 60 %) | 23 de 24 builds con más de 250 de dominio espalda |
 | Tymador | melé y distancia cuentan enteros a la vez, espalda al 40 % | Huidizo convierte melé en distancia y Ruin al revés (Wiki, estados 7916 y 7917; guía de MethodWakfu); 23 y 24 de 24 builds llevan cada dominio |
 | Sram, Yopuka, Uginak, Tymador | en automático no se prueba «elemental puro» | ninguna de sus 96 builds va sin secundarios; la puntuación daba a veces un 1-5 % más al elemental puro, pero no modela las pasivas |
+| Tymador, Steamer, Sadida, Uginak | 70 %, 50 %, 40 % y 40 % de su daño es indirecto (resto de clases: 0 %) | las bombas y la torreta hacen daño indirecto (guías de MethodWakfu); llevan Ruina el 83 %, 54 %, 52 % y 46 % de sus builds. Los porcentajes exactos son estimación de Fragua |
 | Aniripsa | espalda al 10 % | mediana de −430 de dominio espalda |
 | Anutrof, Sadida, Uginak, Xelor | la voluntad vale más | su kit retira PM/PA; 92 %, 52 %, 67 % y 42 % de las builds le ponen puntos |
 | Belíade | gasta PW, mínimo 6 PW | consejo de jugador |
@@ -235,6 +236,12 @@ más visitadas). La muestra indica qué se juega, no qué es óptimo.
 **Voluntad**: antes valía lo mismo para todas las clases y siempre salían 20 puntos. En PvE ahora solo gana a
 placaje/esquiva si la clase retira PA/PM. Ojo: 16 de las 24 builds de Sacrógrito de la muestra sí le ponen
 puntos; se ha seguido el consejo del jugador.
+
+**Elementalismo** (épica, +20 % de daños y curas con 3 dominios elementales iguales): Fragua la da por activa solo si
+ningún objeto da dominio a unos elementos sí y a otros no. 18 de las 21 builds de la muestra que la usan cumplen esa regla.
+
+**Valor añadido**: la Wiki da −2 % directo / +2 % indirecto por nivel y activación (tope 40 %); MethodWakfu dice +4 %.
+Se usa la Wiki y se cuenta de media la mitad del tope a nivel 4, así que puede quedar infravalorada.
 
 **Simplificación**: se supone que Corazón de Luz está siempre activo.
 
