@@ -213,7 +213,32 @@ Sadida (agua, tierra, aire) · Sacrógrito (fuego, tierra, aire) · Pandawa (fue
 Tymador (fuego, tierra, aire) · Zobal (fuego, agua, aire) · Uginak (agua, tierra, aire) ·
 Steamer (fuego, agua, tierra) · Selotrop (agua, tierra, aire) · Hipermago (los 4) · Belíade (los 4).
 
-## 9. Lo que no está claro o no se modela (dicho, no inventado)
+## 9. Perfiles de clase ⚠️ (pesos de Fragua a partir de datos y consejos)
+
+No a todas las clases les conviene lo mismo. `PERFIL_CLASE` (`fragua/reglas/constantes.py`) ajusta los pesos;
+se desactiva con «Adaptar el set a la clase». Base: consejos de jugadores, pasivas de wakfu.com, la Wiki y
+una muestra de 439 builds públicas de Wakfuli (17/12/2026, nivel 200/215/230/245, hasta 24 por clase, las
+más visitadas). La muestra indica qué se juega, no qué es óptimo.
+
+| Clase | Ajuste | Por qué |
+|---|---|---|
+| Sacrógrito | berserker al 90 % en daño/híbrido (30 % tanque), nunca negativo, «PV ≥ 90 %» al 10 %, sin probar elemental puro en automático | consejo de jugador; guía de MethodWakfu («capitalizar melé y berserk»); 16 de 24 builds llevan berserker (mediana 1011) y 0 de 24 lo tienen negativo |
+| Hipermago | cuenta solo el elemento más alto × 1,2; +30 % daños y +15 % curas | Corazón de Luz: «el dominio elemental más alto aumenta un 20 % y se copia» (Wiki, estados 7768-7771; las pasivas Vuelo del Alma e Iniciativa del Alma de wakfu.com lo corroboran) |
+| Sram | espalda al 80 % (PvP 60 %) | 23 de 24 builds con más de 250 de dominio espalda |
+| Tymador | melé y distancia cuentan enteros a la vez, espalda al 40 % | Huidizo convierte melé en distancia y Ruin al revés (Wiki, estados 7916 y 7917; guía de MethodWakfu); 23 y 24 de 24 builds llevan cada dominio |
+| Sram, Yopuka, Uginak, Tymador | en automático no se prueba «elemental puro» | ninguna de sus 96 builds va sin secundarios; la puntuación daba a veces un 1-5 % más al elemental puro, pero no modela las pasivas |
+| Aniripsa | espalda al 10 % | mediana de −430 de dominio espalda |
+| Anutrof, Sadida, Uginak, Xelor | la voluntad vale más | su kit retira PM/PA; 92 %, 52 %, 67 % y 42 % de las builds le ponen puntos |
+| Belíade | gasta PW, mínimo 6 PW | consejo de jugador |
+| Feca, Osamodas, Zurcarák, Pandawa, Zobal | ninguno | sin un patrón claro de melé/distancia en la muestra |
+
+**Voluntad**: antes valía lo mismo para todas las clases y siempre salían 20 puntos. En PvE ahora solo gana a
+placaje/esquiva si la clase retira PA/PM. Ojo: 16 de las 24 builds de Sacrógrito de la muestra sí le ponen
+puntos; se ha seguido el consejo del jugador.
+
+**Simplificación**: se supone que Corazón de Luz está siempre activo.
+
+## 10. Lo que no está claro o no se modela (dicho, no inventado)
 
 - Puntos de característica extra a nivel alto (ver §5).
 - Golpe crítico base del personaje y estadísticas base de placaje/esquiva/iniciativa: no se suman.
@@ -221,4 +246,4 @@ Steamer (fuego, agua, tierra) · Selotrop (agua, tierra, aire) · Hipermago (los
   (efecto vacío), así que no se pueden leer.
 - Efectos de estados de objetos (acción 304, p. ej. bonus especiales) y bonus de conjuntos: el JSON
   no los describe; se muestran pero no se puntúan.
-- Pasivas de clase, comida y bonus de gremio: fuera del alcance.
+- Pasivas de clase (salvo lo indicado en §9), comida y bonus de gremio: fuera del alcance.

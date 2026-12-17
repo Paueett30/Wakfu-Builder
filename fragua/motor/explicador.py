@@ -92,7 +92,7 @@ def explicar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto, ev: dict
         grupo = grupo_de(hueco)
         ev_sin = evaluar(_sin(build, hueco), pet, cat, ctx)
         aporte = total - ev_sin["puntuacion"]
-        vec = vector_objeto(o, ctx.k)
+        vec = vector_objeto(o, ctx.kd)
         contrib = sorted(((s, v, pesos.get(s, 0) * v) for s, v in vec.items() if v), key=lambda t: -t[2])
         destaca = [texto_stat(s, v, o) for s, v, c in contrib[:4] if c > 0]
         notas = []

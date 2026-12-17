@@ -28,10 +28,11 @@ MULT_SUPERVIVENCIA_MODO = {"pve": 1.0, "pvp": 1.6}
 # En melé se reciben más golpes que a distancia: la supervivencia pesa más
 MULT_SUPERVIVENCIA_ESTILO = {"melee": 1.25, "ambos": 1.1, "distancia": 1.0}
 USO_ESPALDA = {"pve": 0.3, "pvp": 0.2}        # fracción de golpes por la espalda que das
-USO_BERSERKER = 0.1                             # fracción del daño con PV < 50 % (sube si juegas berserker)
+USO_BERSERKER = 0.1                             # fracción del daño con PV < 50 % (la clase puede cambiarlo)
+BERSERKER_JUGADO = 0.5                          # desde aquí se considera que juegas berserker
 
 
-def utilidades(rol: str, estilo: str, modo: str) -> dict[str, float]:
+def utilidades(rol: str, estilo: str, modo: str, voluntad: bool = False) -> dict[str, float]:
     """Valor por unidad de estadística como fracción de EMref (ver docs/REGLAS.md §2)."""
     pvp = modo == "pvp"
     u = {
@@ -42,7 +43,8 @@ def utilidades(rol: str, estilo: str, modo: str) -> dict[str, float]:
         "esquiva": 0.00012 if not pvp else 0.00035,
         "placaje": (0.00012 if estilo != "distancia" else 0.00004) if not pvp else 0.00030,
         "iniciativa": 0.00006 if not pvp else 0.0004,
-        "voluntad": 0.0015 if not pvp else 0.004,
+        # en PvE solo compensa frente a esquiva/placaje si tu clase retira PA/PM
+        "voluntad": (0.0015 if voluntad else 0.0004) if not pvp else 0.004,
         "armadura_dada": 0.0006,
         "armadura_recibida": 0.0008,
         "curas_recibidas": 0.0005,

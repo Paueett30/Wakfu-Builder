@@ -27,23 +27,36 @@ class Contexto:
         self.L = pet.nivel
         self.E = [e for e in C.ELEMENTOS if e in pet.elementos]
         self.k = max(1, len(self.E))
+        perfil = C.PERFIL_CLASE.get(pet.clase, {}) if pet.perfil_clase else {}
+        # Kits que copian el dominio más alto a cualquier elemento (Corazón de Luz del Hipermago):
+        # cuenta UN elemento, así que «dominio en N elementos» vale entero (kd = 1).
+        self.mono: dict = perfil.get("mono") or {}
+        self.kd = 1 if self.mono else self.k
+        self.fac_elem = self.mono.get("factor", 1.0)
         rol = P.ROLES.get(pet.rol, P.ROLES["dano"])
         self.wd, self.wh = rol["wd"], rol["wh"]
         self.lam = P.PRIORIDADES.get(pet.prioridad, P.PRIORIDADES["equilibrado"])["lambda"] * rol["surv"] \
             * P.MULT_SUPERVIVENCIA_MODO.get(pet.modo, 1.0) * P.MULT_SUPERVIVENCIA_ESTILO.get(pet.estilo, 1.0)
-        self.u_esp = pet.uso_espalda if pet.uso_espalda is not None else P.USO_ESPALDA.get(pet.modo, 0.3)
-        self.u_bers = pet.uso_berserker if pet.uso_berserker is not None else P.USO_BERSERKER
+        self.u_esp = pet.uso_espalda if pet.uso_espalda is not None \
+            else {**P.USO_ESPALDA, **perfil.get("uso_espalda", {})}.get(pet.modo, 0.3)
+        self.u_bers = pet.uso_berserker if pet.uso_berserker is not None \
+            else perfil.get("uso_berserker", {}).get(pet.rol, P.USO_BERSERKER)
+        # quien juega berserker no quiere objetos que se lo dejen en negativo
+        self.bers_no_neg = self.u_bers >= P.BERSERKER_JUGADO
         self.u_ind = pet.uso_indirecto or 0.0
         self.fcrit = P.FRACCION_CRIT_RECIBIDO.get(pet.modo, 0.15)
         self.fback = P.FRACCION_ESPALDA_RECIBIDO.get(pet.modo, 0.2)
-        self.util = P.utilidades(pet.rol, pet.estilo, pet.modo)
+        self.util = P.utilidades(pet.rol, pet.estilo, pet.modo, bool(perfil.get("voluntad")))
         self.fm, self.fd = {"melee": (1.0, 0.0), "distancia": (0.0, 1.0)}.get(pet.estilo, (0.5, 0.5))
+        # fracción de cada DOMINIO que cuenta (los % de daños melé/distancia siguen usando fm/fd)
+        self.fm_dom, self.fd_dom = (1.0, 1.0) if perfil.get("suma_estilos") else (self.fm, self.fd)
         self.pv_base = C.pv_base(self.L)
         self.S0 = math.log(self.pv_base)
         self.puntos = C.puntos_por_rama(self.L, pet.puntos_extra)
         # Referencia de daño R: fija por petición para que la puntuación sea aditiva y comparable.
         self.em_ref_fijo: float | None = pet.em_ref
-        perfil = C.PERFIL_CLASE.get(pet.clase, {})
+        # ¿se prueba «elemental puro» en automático? No si la clase vive de sus dominios secundarios
+        self.prueba_elemental = perfil.get("elemental", True) and not self.bers_no_neg
         self.usa_pw = bool(perfil.get("usa_pw"))
         self.combate_corto = pet.combate_corto if pet.combate_corto is not None else pet.nivel >= 200
 
@@ -52,6 +65,8 @@ class Contexto:
         u = ef.get("uptime", 1.0)
         if u == "hp90":
             u = 1.0 if self.combate_corto else 0.6
+            if self.bers_no_neg:          # con PV < 50 % no se puede tener a la vez PV >= 90 %
+                u = min(u, 1.0 - self.u_bers)
         elif u == "berserker":
             u = self.u_bers
         elif isinstance(u, dict):
@@ -117,7 +132,7 @@ def condicion_estatica(ef: dict, ctx: Contexto, grupos_arma: dict) -> str | None
         op, n = el
         if op == "min" and ctx.k < n:
             return f"requiere {n}+ elementos"
-        if op == "max" and ctx.k > n:
+        if op == "max" and ctx.kd > n:
             return f"solo sin penalización con {n} elemento"
     for stat, op, val in ef.get("cond", []):
         if stat == "min_alcance" and ctx.pet.minimos.get("alcance", 0) > val:
@@ -302,11 +317,13 @@ def totales(build: Build, ctx: Contexto) -> dict:
 # ----------------------------------------------------------------------------
 # Reparto de elementos de los objetos con "dominio/resistencia en N elementos"
 # ----------------------------------------------------------------------------
-def repartir(multi: list[tuple[int, int, str]], base: dict[str, float], preferidos: list[str]) -> tuple[dict[str, float], dict[str, list[str]]]:
+def repartir(multi: list[tuple[int, int, str]], base: dict[str, float], preferidos: list[str],
+             principal: str | None = None) -> tuple[dict[str, float], dict[str, list[str]]]:
+    """Reparto voraz equilibrado; con `principal`, ese elemento se elige siempre el primero."""
     actual = dict(base)
     asign: dict[str, list[str]] = {}
     for v, n, hueco in sorted(multi, key=lambda t: -t[0]):
-        orden = sorted(C.ELEMENTOS, key=lambda e: (e not in preferidos, actual[e]))
+        orden = sorted(C.ELEMENTOS, key=lambda e: (e != principal, e not in preferidos, actual[e]))
         elegidos = orden[:n]
         for e in elegidos:
             actual[e] += v
@@ -331,23 +348,32 @@ def evaluar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto | None = N
     for s, v in cnd.items():
         tot[s] += v
 
-    # Dominio medio de los elementos elegidos
+    # Dominio medio de los elementos elegidos (o el más alto, si el kit lo copia a los demás)
     k = ctx.k
-    avg_elem = tot["dom_elem"] + sum(tot[f"dom_{e}"] for e in ctx.E) / k \
-        + sum(v * min(n, k) / k for v, n, _ in t["multi_dom"])
-    estilo = ctx.fm * tot["dom_melee"] + ctx.fd * tot["dom_distancia"]
+    principal = None
+    if ctx.mono:
+        # a igualdad, uno de los elementos elegidos por el usuario
+        principal = max(C.ELEMENTOS, key=lambda e: (tot[f"dom_{e}"], e in ctx.E))
+        mejor_elem = tot["dom_elem"] + tot[f"dom_{principal}"] + sum(v for v, _, _ in t["multi_dom"])
+        avg_elem = mejor_elem * ctx.fac_elem if mejor_elem > 0 else mejor_elem
+    else:
+        avg_elem = tot["dom_elem"] + sum(tot[f"dom_{e}"] for e in ctx.E) / k \
+            + sum(v * min(n, k) / k for v, n, _ in t["multi_dom"])
+    estilo = ctx.fm_dom * tot["dom_melee"] + ctx.fd_dom * tot["dom_distancia"]
     M = avg_elem + estilo + ctx.u_esp * tot["dom_espalda"] + ctx.u_bers * tot["dom_berserker"]
     Mc = tot["dom_critico"]
-    D = tot["di"] + ctx.fm * tot["di_melee"] + ctx.fd * tot["di_distancia"] + ctx.u_ind * tot["indirecto"]
+    D = tot["di"] + ctx.fm * tot["di_melee"] + ctx.fd * tot["di_distancia"] + ctx.u_ind * tot["indirecto"] \
+        + ctx.mono.get("di", 0)
     Dc = tot["di_critico"]
     c = min(max(tot["critico"], 0), 100) / 100
     em_d = em(M, Mc, D, Dc, c)
     Mh = avg_elem + estilo + tot["dom_cura"] + ctx.u_bers * tot["dom_berserker"]
-    em_h = em(Mh, Mc, tot["curas"], 0, c)
+    Dh = tot["curas"] + ctx.mono.get("curas", 0)
+    em_h = em(Mh, Mc, Dh, 0, c)
 
     # Elementos para mostrar (reparto voraz de los objetos multielemento)
     base_dom = {e: tot["dom_elem"] + tot[f"dom_{e}"] for e in C.ELEMENTOS}
-    dom_e, asig_dom = repartir(t["multi_dom"], base_dom, ctx.E)
+    dom_e, asig_dom = repartir(t["multi_dom"], base_dom, ctx.E, principal)
     base_res = {e: tot["res_elem"] + tot[f"res_{e}"] for e in C.ELEMENTOS}
     res_e, asig_res = repartir(t["multi_res"], base_res, [])
     # resistencia garantizada (sin efectos situacionales): la que cuenta para el mínimo de % por elemento
@@ -408,6 +434,7 @@ def evaluar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto | None = N
         "em": {"dano": round(em_d, 1), "cura": round(em_h, 1), "ref": round(em_ref, 1),
                "ofensivo": round(ctx.wd * em_d + ctx.wh * em_h, 1)},
         "pesos": {"dano": ctx.wd, "cura": ctx.wh, "lambda": round(ctx.lam, 3)},
+        "elemento_principal": principal,      # solo con kits que copian el dominio más alto
         "dominio_medio": round(avg_elem), "dominio_estilo": round(estilo),
         "totales": {s: round(v, 2) for s, v in tot.items() if abs(v) > 1e-9},
         "firmes": {s: round(v, 2) for s, v in f.items() if abs(v) > 1e-9},
@@ -425,6 +452,6 @@ def evaluar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto | None = N
         "reliquias": reliquias, "epicos": epicos,
         "avisos": t["avisos"],
         # datos para la linealización del optimizador
-        "_punto": {"M": M, "Mc": Mc, "D": D, "Dc": Dc, "c": c, "Mh": Mh, "Dh": tot["curas"],
+        "_punto": {"M": M, "Mc": Mc, "D": D, "Dc": Dc, "c": c, "Mh": Mh, "Dh": Dh,
                    "em_ref": em_ref, "pv_flat": ctx.pv_base + tot["pv"], "pv_pct": tot["pv_pct"]},
     }

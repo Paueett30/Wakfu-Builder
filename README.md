@@ -34,7 +34,10 @@ nivel, elementos, rol, estilo, prioridad y enfoque PvE/PvP, y lo **explica pieza
   rango de compañía…) no se proponen. La primera descarga tarda ~25 minutos (el servidor responde despacio).
 - **Perfil de clase y combates cortos**: consejos de juego (p. ej. el Belíade gasta mucho PW → Temporización no le
   suma, Fuerza bruta sí, mínimo sugerido de 6 PW; desde nivel 200 se busca matar en el turno 1, así que los bonus
-  del turno siguiente valen poco). Ampliable en `PERFIL_CLASE` (`fragua/reglas/constantes.py`).
+  del turno siguiente valen poco). Cada clase tiene sus pesos: Sacrógrito berserker, Hipermago con todo el dominio
+  en un solo elemento (Corazón de Luz), Tymador sumando melé y distancia, Sram por la espalda… Se desactiva con
+  «Adaptar el set a la clase». Tabla y fuentes en `docs/REGLAS.md` §9; ampliable en `PERFIL_CLASE`
+  (`fragua/reglas/constantes.py`).
 
 ## Cómo ejecutarlo
 
@@ -100,7 +103,7 @@ docs/         PLAN.md · REGLAS.md (reglas y fuentes) · DATOS.md (campos del JS
 - Muchas sublimaciones son situacionales: se valoran con un **uso estimado** visible (p. ej. "PV > 90 %: 60 %"). Es una
   estimación mía, no una regla del juego.
 - Los pesos de la puntuación (λ, valor de 1 PA, de la esquiva…) son decisiones de diseño documentadas, no datos del juego.
-- No se modelan pasivas de clase, comida, bonus de gremio ni crítico base. Los efectos especiales situacionales de
+- No se modelan pasivas de clase (salvo las de `docs/REGLAS.md` §9), comida, bonus de gremio ni crítico base. Los efectos especiales situacionales de
   objetos (p. ej. Dofus Turquesa) se muestran pero no puntúan.
 - Runas "Dominio objetivo único" y "Dominio zona": su efecto viene vacío en el JSON y no se usan.
 - Puntos de característica: fórmula verificada a nivel 80; algunos builders muestran 4 puntos más a nivel 245

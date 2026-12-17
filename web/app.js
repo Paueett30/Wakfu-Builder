@@ -15,7 +15,7 @@ const S = {
     prioridad: "equilibrado", modo: "pve", opti: false, blancos: false, nivel_pergamino: 3, arquetipo: "auto",
     minimos: { pa: 11, pm: 5 }, maximos: {}, permitir_reliquia: true, permitir_epico: true, excluir: [], fijar: {},
     incluir_ocultos: false, puntos_extra: 0, uso_espalda: null, uso_berserker: null, uso_indirecto: 0, tiempo_max: null,
-    combate_corto: null, excluir_sublis: [], res_auto: true,
+    combate_corto: null, excluir_sublis: [], res_auto: true, perfil_clase: true,
   },
   res: null,          // último resultado mostrado
   modificado: false,
@@ -72,15 +72,18 @@ function pintarControles() {
   $("#selClase").onchange = (e) => {
     p.clase = e.target.value;
     p.elementos = [...claseActual().elementos];
-    const perfil = claseActual().perfil;
-    if (perfil && perfil.pw_min && !p.minimos.pw) { p.minimos.pw = perfil.pw_min; pintarMinimos(); toast(`Mínimo de PW sugerido para ${claseActual().nombre}: ${perfil.pw_min}`); }
+    const perfil = p.perfil_clase ? claseActual().perfil : null, sug = [];
+    if (perfil && perfil.estilo && perfil.estilo !== p.estilo) { p.estilo = perfil.estilo; pintarEstilo(); sug.push(`estilo ${S.meta.estilos[p.estilo].toLowerCase()}`); }
+    if (perfil && perfil.pw_min && !p.minimos.pw) { p.minimos.pw = perfil.pw_min; pintarMinimos(); sug.push(`mínimo de ${perfil.pw_min} PW`); }
+    if (sug.length) toast(`Sugerido para ${claseActual().nombre}: ${sug.join(" y ")}`);
     pintarClase(); pintarElementos(); guardarLocal();
   };
   pintarClase(); pintarElementos();
-  segmentado("#segRol", m.roles, p.rol, (v) => { p.rol = v; guardarLocal(); });
-  segmentado("#segEstilo", m.estilos, p.estilo, (v) => { p.estilo = v; guardarLocal(); });
+  segmentado("#segRol", m.roles, p.rol, (v) => { p.rol = v; pintarUsos(); guardarLocal(); });
+  pintarEstilo();
+  $("#chkPerfil").checked = p.perfil_clase; $("#chkPerfil").onchange = (e) => { p.perfil_clase = e.target.checked; pintarClase(); pintarElementos(); guardarLocal(); };
   segmentado("#segPrioridad", m.prioridades, p.prioridad, (v) => { p.prioridad = v; ayudaPrioridad(); guardarLocal(); });
-  segmentado("#segModo", m.modos, p.modo, (v) => { p.modo = v; guardarLocal(); });
+  segmentado("#segModo", m.modos, p.modo, (v) => { p.modo = v; pintarUsos(); guardarLocal(); });
   const valCombate = p.combate_corto === true ? "corto" : p.combate_corto === false ? "largo" : "auto";
   segmentado("#segCombate", { auto: "Automático", corto: "Cortos", largo: "Largos" }, valCombate, (v) => {
     p.combate_corto = v === "corto" ? true : v === "largo" ? false : null; ayudaCombate(); guardarLocal();
@@ -111,6 +114,17 @@ function pintarControles() {
   resEstandar(true);
   pintarMinimos(); pintarNivel(); pintarFijados();
 }
+function pintarEstilo() {
+  segmentado("#segEstilo", S.meta.estilos, S.pet.estilo, (v) => { S.pet.estilo = v; guardarLocal(); });
+}
+// valores automáticos (según clase, rol y enfoque) que se usarán si dejas vacíos los campos avanzados
+function pintarUsos() {
+  const p = S.pet, u = S.meta.usos, perfil = (p.perfil_clase && claseActual().perfil) || {};
+  const bers = (perfil.uso_berserker || {})[p.rol] ?? u.berserker;
+  const esp = (perfil.uso_espalda || {})[p.modo] ?? u.espalda[p.modo];
+  $("#numBerserker").placeholder = Math.round(bers * 100);
+  $("#numEspalda").placeholder = Math.round(esp * 100);
+}
 function claseActual() { return S.meta.clases.find((c) => c.clave === S.pet.clase) || S.meta.clases[0]; }
 function ayudaCombate() {
   const c = S.pet.combate_corto, auto = c == null, corto = auto ? S.pet.nivel >= 200 : c;
@@ -131,8 +145,10 @@ function pintarClase() {
   img.onerror = () => { img.style.visibility = "hidden"; };
   $("#ayudaClase").textContent = `Elementos de la clase (según wakfu.com): ${c.elementos.map((e) => e).join(", ")}.`;
   const perfil = c.perfil || null;
-  $("#perfilClase").classList.toggle("oculto", !perfil);
-  if (perfil) $("#perfilClase").textContent = `Perfil de ${c.nombre}: ${perfil.nota}.`;
+  $("#cajaPerfil").classList.toggle("oculto", !perfil);
+  if (perfil) $("#perfilClase").textContent = S.pet.perfil_clase ? `${c.nombre}: ${perfil.nota}.`
+    : `Desactivado: se usan los mismos pesos para todas las clases.`;
+  pintarUsos();
 }
 function pintarElementos() {
   const c = claseActual(), p = S.pet;
@@ -148,7 +164,9 @@ function pintarElementos() {
   const k = p.elementos.length;
   $("#contElementos").textContent = `${k} de 4`;
   const frac = { 1: "toda", 2: "la mitad", 3: "un tercio", 4: "un cuarto" }[k];
-  $("#ayudaElementos").textContent = k === 1
+  const mono = p.perfil_clase && (claseActual().perfil || {}).mono;
+  $("#ayudaElementos").textContent = mono ? "Solo cuenta tu elemento más alto: la maestría «en N elementos» vale entera si lo incluye."
+    : k === 1
     ? "Monoelemento: toda maestría elemental cuenta entera."
     : `Usas ${k} elementos: la maestría de 1 elemento vale ${frac}; la de ${k - 1 > 1 ? k - 1 + " elementos" : "2 elementos"} vale ${k - 1}/${k}.`;
 }
@@ -333,10 +351,12 @@ function pintarElementosRes(ev, p) {
   const conv = conversionCritico(ev);
   const est = ev.dominio_estilo;
   const nomEst = { melee: "melé", distancia: "distancia", ambos: "melé/dist." }[p.estilo];
+  const suma = p.perfil_clase && (S.meta.clases.find((c) => c.clave === p.clase)?.perfil || {}).suma_estilos;
   $("#panelDominios").innerHTML = `<h3>Dominios <small>equipo + características (como en la ficha del juego)</small></h3>` +
     (conv ? `<div class="conv-nota">Incluye <b>+${fmt(conv.valor)}</b> de dominio crítico convertido en elemental por <b>${esc(conv.nombre)}</b> al empezar el combate.</div>` : "") +
+    (ev.elemento_principal ? `<div class="conv-nota">Todo a <b>${esc(ev.elemento_principal)}</b>: con Corazón de Luz activo, ese dominio (+20 % = <b>${fmt(ev.dominio_medio)}</b>) se copia al elemento que elijas. Los objetos «en N elementos» llevan siempre ${esc(ev.elemento_principal)}.</div>` : "") +
     Object.entries(els).map(([e, x]) => barraElem(e, x.dominio, maxD, `<b>${fmt(x.dominio)}</b> dominio`,
-      `+${fmt(est)} ${nomEst} · daño ×${x.mult_dano}${ev.pesos.cura ? ` · cura ×${x.mult_cura}` : ""}`, !x.elegido)).join("");
+      `+${fmt(est)} ${suma ? "melé + distancia" : nomEst} · daño ×${x.mult_dano}${ev.pesos.cura ? ` · cura ×${x.mult_cura}` : ""}`, !x.elegido)).join("");
   $("#panelRes").innerHTML = `<h3>Resistencias <small>% (valor) · tope 90 %</small></h3>` +
     Object.entries(els).map(([e, x]) => barraElem(e, x.res_pct, 90, `<b>${fmt(x.res_pct, 1)} %</b> (${fmt(x.res)})`, "menos daño recibido", false)).join("") +
     `<div class="tenue" style="font-size:12px;margin-top:8px">PV efectivos medios: <b style="color:var(--texto)">${fmt(ev.pv_efectivos)}</b> (PV / ((1 − %res) × (1 − 0,2 × %anticipación)))</div>`;
@@ -608,6 +628,7 @@ puntos = λ × R × ln(PV efectivos / PV base)</span>
   <p>R es tu daño efectivo de referencia (se fija con el primer set encontrado y se ajusta hasta que coincide con el del set final). Con λ = 0,6 (Equilibrado), un 1 % más de PV efectivos vale lo mismo que un 0,6 % más de daño. Tanque ×2, PvP ×1,6, estilo melé ×1,25 (recibes más golpes).</p>
   <h4>Condiciones y perfil de clase</h4>
   <p>Las condiciones de equipo de los objetos (p. ej. «PW máx. ≤ 4») se respetan sobre la ficha fuera de combate. Con «combates cortos» (automático desde nivel 200) los bonus del turno siguiente valen un 20 %. El Belíade gasta mucho PW: Temporización no le suma y Fuerza bruta sí (limitada a nivel 2).</p>
+  <p>Con «Adaptar el set a la clase» cada clase tiene sus pesos: ${S.meta.clases.filter((c) => c.perfil).map((c) => `<b>${esc(c.nombre)}</b>, ${esc(c.perfil.nota)}`).join("; ")}. Feca, Osamodas, Zurcarák, Pandawa y Zobal usan los pesos generales.</p>
   <h4>Utilidades</h4>
   <p>PA, PM, alcance y PW por encima de tu mínimo, placaje, esquiva, iniciativa, voluntad y armadura dada/recibida valen una fracción de R por punto (p. ej. 1 PA ≈ 8 % de R). Los pesos exactos están en <code>fragua/reglas/perfiles.py</code>.</p>
   <h4>Set opti</h4>

@@ -107,6 +107,7 @@ def meta():
         "prioridades": {k: v["nombre"] for k, v in P.PRIORIDADES.items()},
         "lambdas": {k: v["lambda"] for k, v in P.PRIORIDADES.items()},
         "estilos": P.ESTILOS, "modos": P.MODOS,
+        "usos": {"berserker": P.USO_BERSERKER, "espalda": P.USO_ESPALDA},
         "niveles": C.NIVELES_RAPIDOS, "huecos": [{"hueco": h, "grupo": g, "etiqueta": e} for h, g, e in C.HUECOS],
         "stats": {k: {"nombre": v[0], "corto": v[1]} for k, v in C.STATS.items()},
         "rarezas": C.RAREZAS, "arquetipos": {k: v["nombre"] for k, v in ARQUETIPOS.items()},

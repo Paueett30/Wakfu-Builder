@@ -1,0 +1,105 @@
+"""Perfiles por clase: no a todas les conviene lo mismo."""
+import pytest
+
+from fragua.motor.evaluador import Contexto, evaluar, repartir
+from fragua.motor.modelo import Build, Peticion
+from fragua.motor.optimizador import optimizar
+from fragua.reglas import constantes as C
+
+SACRO = {"clase": "sacrogrito", "nivel": 200, "rol": "dano", "estilo": "melee", "opti": True, "blancos": True,
+         "minimos": {"pa": 11, "pm": 5, "res_pct": 80}, "tiempo_max": 40}
+HIPER = {"clase": "hipermago", "nivel": 200, "elementos": list(C.ELEMENTOS),
+         "rol": "dano", "estilo": "distancia", "minimos": {"pa": 11}, "tiempo_max": 15}
+
+
+def test_perfiles_bien_formados():
+    from fragua.reglas import perfiles as P
+    for clase, p in C.PERFIL_CLASE.items():
+        assert clase in C.CLASES and p["nota"]
+        assert p.get("estilo", "melee") in P.ESTILOS
+        assert set(p.get("uso_berserker", {})) <= set(P.ROLES)
+        assert set(p.get("uso_espalda", {})) <= set(P.MODOS)
+
+
+@pytest.mark.parametrize("prioridad", ["dano", "equilibrado"])
+def test_sacrogrito_de_dano_usa_berserker(cat, prioridad):
+    """Regresión: salía con 20 de voluntad, sin berserker e incluso con berserker negativo."""
+    pet = Peticion.desde_dict(dict(SACRO, prioridad=prioridad))
+    r = optimizar(pet, cat)
+    f = r["evaluacion"]["firmes"]
+    assert r["errores"] == [] and r["minimos"] == []
+    assert f.get("dom_berserker", 0) > 300
+    assert r["build"].caracteristicas.get("agi_voluntad", 0) == 0
+
+
+def test_berserker_negativo_fijado_a_mano_se_tolera(cat):
+    """Si el propio usuario fija piezas con berserker negativo, hay set igualmente."""
+    peor = {g: min((o for o in cat.por_grupo[g] if o["nivel"] <= 200 and not o["oculto"] and not o["condiciones"]
+                    and not o["reliquia"] and not o["epico"]), key=lambda o: o["stats"].get("dom_berserker", 0))
+            for g in ("cinturon", "capa", "botas", "casco", "hombreras", "coraza")}
+    pet = Peticion.desde_dict({"clase": "sacrogrito", "nivel": 200, "tiempo_max": 12,
+                               "fijar": {g: o["id"] for g, o in peor.items()}})
+    assert optimizar(pet, cat)["build"] is not None
+
+
+def test_vida_alta_y_berserker_se_excluyen(cat):
+    sacro = Contexto(Peticion.desde_dict({"clase": "sacrogrito", "nivel": 200}), cat)
+    yopuka = Contexto(Peticion.desde_dict({"clase": "yopuka", "nivel": 200}), cat)
+    assert sacro.uptime({"uptime": "berserker"}) == pytest.approx(0.9)
+    assert sacro.uptime({"uptime": "hp90"}) == pytest.approx(0.1)
+    assert yopuka.uptime({"uptime": "hp90"}) == 1.0
+
+
+def test_perfil_se_puede_desactivar_y_lo_manual_manda(cat):
+    def u(**kw):
+        return Contexto(Peticion.desde_dict({"clase": "sacrogrito", "nivel": 200, **kw}), cat).u_bers
+    assert u() == 0.9
+    assert u(rol="tanque") == 0.3
+    assert u(perfil_clase=False) == 0.1
+    assert u(uso_berserker=0.2) == 0.2
+
+
+def test_hipermago_cuenta_el_elemento_mas_alto(cat):
+    o = next(o for o in cat.por_grupo["casco"] if o["nivel"] <= 200 and [n for _, n in o["multi_dom"]] == [2]
+             and not any(s.startswith("dom_") for s in o["stats"]))
+    v = o["multi_dom"][0][0]
+    b = Build(objetos={"casco": o["id"]})
+    con = evaluar(b, Peticion.desde_dict(HIPER), cat)
+    sin = evaluar(b, Peticion.desde_dict(dict(HIPER, perfil_clase=False)), cat)
+    assert con["dominio_medio"] == round(v * 1.2)      # entero en un elemento, +20 % de Corazón de Luz
+    assert sin["dominio_medio"] == round(v * 2 / 4)    # media de los 4 elementos
+    assert con["elemento_principal"] and sin["elemento_principal"] is None
+    assert con["elementos"][con["elemento_principal"]]["dominio"] == v
+
+
+def test_reparto_con_elemento_principal():
+    base = {e: 0.0 for e in C.ELEMENTOS}
+    dom, asig = repartir([(100, 2, "a"), (90, 2, "b"), (80, 1, "c")], base, list(C.ELEMENTOS), "agua")
+    assert dom["agua"] == 270 and all("agua" in v for v in asig.values())
+
+
+def test_hipermago_saca_mas_dominio_en_un_elemento(cat):
+    def maximo(**kw):
+        r = optimizar(Peticion.desde_dict(dict(HIPER, prioridad="dano", **kw)), cat)
+        assert r["errores"] == [] and r["minimos"] == []
+        return max(x["dominio"] for x in r["evaluacion"]["elementos"].values())
+    assert maximo() > maximo(perfil_clase=False)
+
+
+def test_elemental_puro_solo_si_se_pide(cat):
+    def c(clase, **kw):
+        return Contexto(Peticion.desde_dict({"clase": clase, "nivel": 200, **kw}), cat).prueba_elemental
+    assert not c("sram") and not c("yopuka") and not c("sacrogrito")
+    assert c("beliade") and c("hipermago") and c("sacrogrito", rol="tanque") and c("sram", perfil_clase=False)
+    pet = Peticion.desde_dict({"clase": "sram", "nivel": 110, "elementos": ["agua"], "opti": True,
+                               "arquetipo": "elemental", "tiempo_max": 12})
+    assert optimizar(pet, cat)["arquetipo"] == "elemental"      # a mano se respeta
+
+
+def test_tymador_suma_mele_y_distancia(cat):
+    """Huidizo: melé -> distancia; Ruin: distancia -> melé (Wiki, estados 7916 y 7917)."""
+    b = Build(caracteristicas={"fue_melee": 20, "fue_dist": 10})
+    def estilo(**kw):
+        return evaluar(b, Peticion.desde_dict({"clase": "tymador", "nivel": 200, "estilo": "ambos", **kw}), cat)["dominio_estilo"]
+    assert estilo() == 240
+    assert estilo(perfil_clase=False) == 120

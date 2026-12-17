@@ -76,8 +76,9 @@ def pesos_lineales(ctx: Contexto, p: dict) -> dict[str, float]:
     g = gradientes(ctx, p)
     wd, wh, k = ctx.wd, ctx.wh, ctx.k
     dm = wd * g["gM"] + wh * g["hM"]
-    w = {"dom_elem": dm, "dom_multi": dm,
-         "dom_melee": dm * ctx.fm, "dom_distancia": dm * ctx.fd,
+    de = dm * ctx.fac_elem
+    w = {"dom_elem": de, "dom_multi": de,
+         "dom_melee": dm * ctx.fm_dom, "dom_distancia": dm * ctx.fd_dom,
          "dom_espalda": wd * g["gM"] * ctx.u_esp, "dom_berserker": dm * ctx.u_bers,
          "dom_cura": wh * g["hM"], "dom_critico": wd * g["gMc"] + wh * g["hMc"],
          "di": wd * g["gD"], "di_melee": wd * g["gD"] * ctx.fm, "di_distancia": wd * g["gD"] * ctx.fd,
@@ -89,7 +90,7 @@ def pesos_lineales(ctx: Contexto, p: dict) -> dict[str, float]:
          "res_critica": g["lamR"] * LN125 / 100 * ctx.fcrit, "res_espalda": g["lamR"] * LN125 / 100 * ctx.fback,
          "anticipacion": g["lamR"] * 0.21 / 100}
     for e in C.ELEMENTOS:
-        w[f"dom_{e}"] = dm / k if e in ctx.E else 0.0
+        w[f"dom_{e}"] = de if ctx.mono else dm / k if e in ctx.E else 0.0
         w[f"res_{e}"] = g["lamR"] * LN125 / 100 / 4
     for s, u in ctx.util.items():
         w[s] = w.get(s, 0) + u * g["R"]
@@ -208,7 +209,7 @@ def candidatos(pet: Peticion, cat: Catalogo, ctx: Contexto, arquetipo: str = "es
 
 
 def valor_lineal(o: dict, grupo: str, pet: Peticion, cat: Catalogo, ctx: Contexto, pesos: dict) -> float:
-    v = sum(pesos.get(s, 0.0) * x for s, x in vector_objeto(o, ctx.k).items())
+    v = sum(pesos.get(s, 0.0) * x for s, x in vector_objeto(o, ctx.kd).items())
     if pet.opti and grupo in C.GRUPOS_CON_ENGARCES and o["engarces"] > 0:
         nr = cat.nivel_runa(o["nivel"])
         mejores = sorted((pesos.get(r.stat, 0.0) * r.valor(nr, grupo) for r in cat.runas), reverse=True)
@@ -252,7 +253,7 @@ def podar(lista, grupo, pet, cat, ctx, fijos, bidir) -> list[dict]:
     """Poda por dominancia exacta dentro del mismo grupo y clase (reliquia/épico/manos/tipo)."""
     if len(lista) < 3:
         return lista
-    claves = sorted({s for o in lista for s in vector_objeto(o, ctx.k)})
+    claves = sorted({s for o in lista for s in vector_objeto(o, ctx.kd)})
     extra = []
     if pet.opti and grupo in C.GRUPOS_CON_ENGARCES:
         extra = ["_runa", "_engarces"]
@@ -262,7 +263,7 @@ def podar(lista, grupo, pet, cat, ctx, fijos, bidir) -> list[dict]:
         clases[(o["reliquia"], o["epico"], o["dos_manos"], sub, firma_condiciones(o))].append(o)
     out = []
     for cl, objs in clases.items():
-        X = np.array([[vector_objeto(o, ctx.k).get(s, 0.0) for s in claves]
+        X = np.array([[vector_objeto(o, ctx.kd).get(s, 0.0) for s in claves]
                       + ([cat.nivel_runa(o["nivel"]), 1.0 if o["engarces"] > 0 else 0.0] if extra else [])
                       for o in objs], dtype=float)
         cols = claves + extra
@@ -322,7 +323,7 @@ class Optimizador:
             for o in objs:
                 i = m.bin(f"x{o['id']}")
                 self.x[o["id"]] = i
-                for s, v in vector_objeto(o, ctx.k, con_cond=False).items():
+                for s, v in vector_objeto(o, ctx.kd, con_cond=False).items():
                     if s in F and v:
                         F[s].add(i, v)
                 for s, v in o.get("stats_estado_cond", {}).items():
@@ -424,10 +425,20 @@ class Optimizador:
         T = {s: Lin().add_lin(F[s]).add_lin(Cn[s]) for s in STATS_MODELO}
         self.F, self.Cn, self.T = F, Cn, T
         E, k = ctx.E, ctx.k
-        Mbase = Lin().add_lin(T["dom_elem"]).add_lin(T["dom_multi"])
-        for e in E:
-            Mbase.add_lin(T[f"dom_{e}"], 1 / k)
-        estilo = Lin().add_lin(T["dom_melee"], ctx.fm).add_lin(T["dom_distancia"], ctx.fd)
+        Mbase = Lin().add_lin(T["dom_elem"], ctx.fac_elem).add_lin(T["dom_multi"], ctx.fac_elem)
+        if ctx.mono:
+            # solo cuenta el elemento más alto: z <= dom_e del elemento elegido (binaria b_e)
+            z, suma_b = m.var(-BIGM_DEF, BIGM_DEF, False, "dom_principal"), Lin()
+            for e in C.ELEMENTOS:
+                b = m.bin(f"principal_{e}")
+                suma_b.add(b, 1)
+                m.restr(Lin().add(z, 1).add_lin(T[f"dom_{e}"], -1).add(b, 2 * BIGM_DEF), ub=2 * BIGM_DEF)
+            m.restr(suma_b, lb=1, ub=1)
+            Mbase.add(z, ctx.fac_elem)
+        else:
+            for e in E:
+                Mbase.add_lin(T[f"dom_{e}"], 1 / k)
+        estilo = Lin().add_lin(T["dom_melee"], ctx.fm_dom).add_lin(T["dom_distancia"], ctx.fd_dom)
         self.M = Lin().add_lin(Mbase).add_lin(estilo).add_lin(T["dom_espalda"], ctx.u_esp).add_lin(T["dom_berserker"], ctx.u_bers)
         self.Mh = Lin().add_lin(Mbase).add_lin(estilo).add_lin(T["dom_cura"]).add_lin(T["dom_berserker"], ctx.u_bers)
         self.Mc = T["dom_critico"]
@@ -478,6 +489,8 @@ class Optimizador:
         for s, v in pet.maximos.items():
             if s in F:
                 m.restr(F[s], ub=v)
+        if ctx.bers_no_neg:
+            m.restr(F["dom_berserker"], lb=0)
         # condiciones de las sublimaciones, sobre los totales finales (sin la contribución propia)
         for s, op, val, act, propio, firme in self.cond_pend:
             expr = Lin().add_lin(F[s]).add_lin(propio, -1 if firme else 0)
@@ -777,6 +790,9 @@ class Optimizador:
             estado = self.m.s.Solve()
             estado_txt = {pywraplp.Solver.OPTIMAL: "óptimo", pywraplp.Solver.FEASIBLE: "factible (límite de tiempo)",
                           pywraplp.Solver.INFEASIBLE: "imposible"}.get(estado, f"estado {estado}")
+            if estado == pywraplp.Solver.INFEASIBLE and ctx.bers_no_neg:
+                ctx.bers_no_neg = False      # p. ej. un objeto fijado con berserker negativo: se tolera
+                continue
             if estado not in (pywraplp.Solver.OPTIMAL, pywraplp.Solver.FEASIBLE):
                 historial.append({"iteracion": it + 1, "puntuacion": None, "estado": estado_txt})
                 break
@@ -837,7 +853,7 @@ def condicion_estatica_basica(ef: dict, ctx: Contexto) -> str | None:
     el = ef.get("elementos")
     if el:
         op, n = el
-        if (op == "min" and ctx.k < n) or (op == "max" and ctx.k > n):
+        if (op == "min" and ctx.k < n) or (op == "max" and ctx.kd > n):
             return "elementos"
     for stat, op, val in ef.get("cond", []):
         if stat == "min_alcance" and ctx.pet.minimos.get("alcance", 0) > val:
@@ -872,6 +888,8 @@ def pulir(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto, ev: dict, p
                 nev = evaluar(nb, pet, cat, ctx)
                 if minimos_incumplidos(pet, nev):
                     continue
+                if ctx.bers_no_neg and nev["firmes"].get("dom_berserker", 0) < 0:
+                    continue
                 if nev["puntuacion"] > ev["puntuacion"] + 1e-6:
                     build, ev, mejoro = nb, nev, True
                     mejoras += 1
@@ -887,6 +905,9 @@ def optimizar(pet: Peticion, cat: Catalogo, topk: int | None = TOPK) -> dict:
     arq_pedido = getattr(pet, "arquetipo", "auto")
     if pet.opti and arq_pedido in ("auto", "elemental"):
         arqs = ["estandar", "elemental"] if arq_pedido == "auto" else ["elemental"]
+        # clases que viven de melé/espalda/berserker: elemental puro solo si el usuario lo pide
+        if arq_pedido == "auto" and not Contexto(pet, cat).prueba_elemental:
+            arqs = ["estandar"]
     resultados = []
     p0 = None
     em_ref = pet.em_ref

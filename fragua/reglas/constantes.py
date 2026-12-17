@@ -178,11 +178,49 @@ CLASES = {  # verificado en wakfu.com (pestañas de hechizos elementales)
     "hipermago": ("Hipermago", ("fuego", "agua", "tierra", "aire")),
     "beliade": ("Belíade", ("fuego", "agua", "tierra", "aire")),
 }
-# Perfil de juego por clase (consejos de jugadores; ampliable):
-#   usa_pw: la clase gasta mucho PW y lo regenera fácil -> "si no usaste PW" casi nunca se cumple
-#           y "por cada PW gastado" casi siempre.
+# Perfil de juego por clase: no a todas les conviene lo mismo. Campos (todos opcionales):
+#   usa_pw          gasta mucho PW y lo regenera -> "si no usaste PW" casi nunca se cumple
+#   pw_min          mínimo de PW que se sugiere
+#   estilo          estilo que se propone al elegir la clase
+#   uso_berserker   fracción del daño que hace con PV < 50 %, por rol (por defecto, 0.1)
+#   uso_espalda     fracción de golpes por la espalda, por modo (por defecto, 0.3 / 0.2)
+#   elemental       False: en automático no se prueba «elemental puro» (nadie lo juega en la muestra)
+#   voluntad        True: su kit retira PA/PM, así que la voluntad vale más
+#   suma_estilos    True: su kit convierte melé en distancia y al revés, así que cuentan enteros los dos
+#   mono            su kit copia el dominio elemental MÁS ALTO a cualquier elemento:
+#                   {"factor": multiplicador, "di": % daños, "curas": % curas} mientras está activo
+# Fuentes: consejos de jugadores, pasivas de wakfu.com y 439 builds públicas de Wakfuli de nivel
+# 200-245 (muestra del 17/12/2026, hasta 24 por clase). Ver docs/REGLAS.md §9.
 PERFIL_CLASE = {
-    "beliade": {"usa_pw": True, "pw_min": 6, "nota": "gasta mucho PW pero lo regenera con facilidad: conviene 5-6 PW como mínimo"},
+    "anutrof": {"estilo": "melee", "voluntad": True,
+                "nota": "suele ir a melé y retira PM y alcance: la voluntad le sirve"},
+    "sram": {"estilo": "melee", "elemental": False, "uso_espalda": {"pve": 0.8, "pvp": 0.6},
+             "nota": "pega a melé y casi siempre por la espalda: se valora mucho el dominio espalda"},
+    "xelor": {"estilo": "distancia", "voluntad": True,
+              "nota": "suele ir a distancia y retira PA: la voluntad le sirve"},
+    "aniripsa": {"estilo": "distancia", "uso_espalda": {"pve": 0.1, "pvp": 0.1},
+                 "nota": "cura y pega a distancia: el dominio espalda apenas le aporta"},
+    "yopuka": {"estilo": "melee", "elemental": False, "nota": "pega a melé: va con dominio de melé, no elemental puro"},
+    "ocra": {"estilo": "distancia", "nota": "pega a distancia"},
+    "sadida": {"estilo": "distancia", "voluntad": True,
+               "nota": "suele ir a distancia y retira PM: la voluntad le sirve"},
+    "sacrogrito": {"estilo": "melee",
+                   "uso_berserker": {"dano": 0.9, "hibrido": 0.9, "tanque": 0.3},
+                   "nota": "para hacer daño juega por debajo del 50 % de vida: el dominio berserker cuenta casi "
+                           "entero, nunca se acepta en negativo y los bonus de «vida alta» casi no cuentan. Si prefieres un set sin "
+                           "secundarios, elige el arquetipo «Elemental puro»"},
+    "tymador": {"estilo": "ambos", "suma_estilos": True, "elemental": False, "uso_espalda": {"pve": 0.4, "pvp": 0.3},
+                "nota": "Huidizo convierte el melé en distancia y Ruin la distancia en melé: se suman los dos dominios"},
+    "uginak": {"estilo": "melee", "elemental": False, "voluntad": True,
+               "nota": "pega a melé y retira PM: la voluntad le sirve"},
+    "steamer": {"estilo": "distancia", "nota": "suele ir a distancia"},
+    "selotrop": {"estilo": "distancia", "nota": "suele ir a distancia"},
+    "hipermago": {"mono": {"factor": 1.2, "di": 30, "curas": 15},
+                  "nota": "Corazón de Luz copia tu dominio elemental más alto (+20 %) al elemento que quieras: se "
+                          "maximiza un solo elemento, no la media de los cuatro"},
+    "beliade": {"estilo": "melee", "usa_pw": True, "pw_min": 6,
+                "nota": "gasta mucho PW pero lo regenera con facilidad: conviene 5-6 PW como mínimo; también "
+                        "puede ir elemental puro (en Set opti se prueban las dos opciones)"},
 }
 
 ICONO_CLASE = {"feca": 1, "osamodas": 2, "anutrof": 3, "sram": 4, "xelor": 5, "zurcarak": 6,
