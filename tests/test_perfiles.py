@@ -131,3 +131,9 @@ def test_elementalismo_exige_dominios_iguales(cat):
     for casco, activa in ((igual, True), (desigual, False)):
         ev = evaluar(Build(objetos={"casco": casco["id"], "capa": epico["id"]}, epica=pid), pet, cat)
         assert next(s for s in ev["sublimaciones"] if s["estado"] == sb.estado)["activa"] is activa
+
+
+def test_teoria_de_la_materia_tambien_resta_curas(cat):
+    """Texto oficial: «-50% Damage and Heals». A un curandero no le sale a cuenta."""
+    sb = next(s for s in cat.sublis.values() if s.nombre_fr == "Théorie de la matière")
+    assert sb.efecto["fijo"]["curas"] == -50 == sb.efecto["fijo"]["di"]

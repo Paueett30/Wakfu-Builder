@@ -37,7 +37,7 @@ CLASICAS: dict[str, dict] = {
     "Influence du Wakfu": {"fijo": {"critico": 10}, "uptime": 0.3, "texto": "+10 % de crítico si empiezas el turno con todos tus PW"},
     "Influence pourpre": {"por_nivel": {"critico": 5}, "cond": [("critico_base", "<=", 20)], "texto": "+5 % de crítico por nivel si empiezas con ≤ 20 % de crítico"},
     "Ambition": {"por_nivel": {"critico": 5}, "cond": [("secundarios", "<=", 0)], "texto": "+5 % de crítico por nivel si los dominios secundarios son ≤ 0"},
-    "Théorie de la matière": {"fijo": {"critico": 50, "di": -50}, "texto": "+50 % de crítico y −50 % de daños"},
+    "Théorie de la matière": {"fijo": {"critico": 50, "di": -50, "curas": -50}, "texto": "+50 % de crítico y −50 % de daños y curas"},
     # --- Dominio ---
     "Carnage": {"pct_nivel": {"dom_elem": 15}, "uptime": UP_HP90, "texto": "dominio elemental = 15 % de tu nivel por nivel, con PV > 90 %"},
     "Ravage": {"pct_nivel": {"dom_elem": 5, "dom_melee": 5, "dom_distancia": 5, "dom_critico": 5, "dom_espalda": 5,
