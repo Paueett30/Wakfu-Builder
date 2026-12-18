@@ -93,7 +93,8 @@ def pesos_lineales(ctx: Contexto, p: dict) -> dict[str, float]:
         w[f"dom_{e}"] = de if ctx.mono else dm / k if e in ctx.E else 0.0
         w[f"res_{e}"] = g["lamR"] * LN125 / 100 / 4
     for s, u in ctx.util.items():
-        w[s] = w.get(s, 0) + u * g["R"]
+        # pasado el tope, una unidad más solo vale el residuo
+        w[s] = w.get(s, 0) + u * g["R"] * (P.RESIDUO_UTIL[s] if s in p.get("saturadas", ()) else 1.0)
     return w
 
 
@@ -468,10 +469,10 @@ class Optimizador:
         # utilidades con tope
         self.uvar = {}
         for s in ctx.util:
-            if s in P.TOPE_UTIL:
-                i = m.var(-100, P.TOPE_UTIL[s], False, f"u_{s}")
+            if s in ctx.tope_util:
+                i = m.var(-BIGM_DEF, ctx.tope_util[s], False, f"u_{s}")
                 m.restr(Lin().add(i, 1).add_lin(T[s], -1), ub=0)
-                self.uvar[s] = (i, None)
+                self.uvar[s] = (i, T[s])
             else:
                 self.uvar[s] = (None, T[s])
 
@@ -704,8 +705,11 @@ class Optimizador:
         obj.add(self.yhp, lam).add(self.ypct, lam).add(self.rcap, lam * LN125 / 100).add(self.bcap, lam * 0.21 / 100)
         for s, w in ctx.util.items():
             i, lin = self.uvar[s]
-            if i is not None:
-                obj.add(i, w * R)
+            if i is not None:                      # min(t, tope) + r·(t − tope)⁺ = (1 − r)·min(t, tope) + r·t
+                r = P.RESIDUO_UTIL.get(s, 0.0)
+                obj.add(i, (1 - r) * w * R)
+                if r:
+                    obj.add_lin(lin, r * w * R)
             else:
                 obj.add_lin(lin, w * R)
         o = self.m.s.Objective()

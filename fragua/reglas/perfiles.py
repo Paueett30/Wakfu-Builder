@@ -44,7 +44,7 @@ def utilidades(rol: str, estilo: str, modo: str, voluntad: bool = False) -> dict
         "placaje": (0.00012 if estilo != "distancia" else 0.00004) if not pvp else 0.00030,
         "iniciativa": 0.00006 if not pvp else 0.0004,
         # en PvE solo compensa frente a esquiva/placaje si tu clase retira PA/PM
-        "voluntad": (0.0015 if voluntad else 0.0004) if not pvp else 0.004,
+        "voluntad": (0.0015 if voluntad else 0.00004) if not pvp else 0.004,
         "armadura_dada": 0.0006,
         "armadura_recibida": 0.0008,
         "curas_recibidas": 0.0005,
@@ -61,3 +61,14 @@ def utilidades(rol: str, estilo: str, modo: str, voluntad: bool = False) -> dict
 
 
 TOPE_UTIL = {"pa": 16, "pm": 8, "pw": 20, "alcance": 6}
+
+# Placaje y esquiva apenas puntúan a partir de N × nivel. Medido en 439 builds públicas de nivel 200-245:
+# mediana 1,4 y 2,8 × nivel; el 10 % que más lleva, 2,8 y 4,8 (lo que buscan tanques y PvP).
+TOPE_CONTACTO = {"normal": {"placaje": 1.5, "esquiva": 3.0}, "alto": {"placaje": 3.0, "esquiva": 5.0}}
+# Lo que pasa del tope vale esta fracción: poco, pero más que la voluntad en clases que no la usan
+RESIDUO_UTIL = {"placaje": 0.1, "esquiva": 0.1}
+
+
+def topes_utilidad(rol: str, modo: str, nivel: int) -> dict[str, float]:
+    contacto = TOPE_CONTACTO["alto" if rol == "tanque" or modo == "pvp" else "normal"]
+    return {**TOPE_UTIL, **{s: v * nivel for s, v in contacto.items()}}

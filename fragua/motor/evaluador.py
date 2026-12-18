@@ -47,6 +47,7 @@ class Contexto:
         self.fcrit = P.FRACCION_CRIT_RECIBIDO.get(pet.modo, 0.15)
         self.fback = P.FRACCION_ESPALDA_RECIBIDO.get(pet.modo, 0.2)
         self.util = P.utilidades(pet.rol, pet.estilo, pet.modo, bool(perfil.get("voluntad")))
+        self.tope_util = P.topes_utilidad(pet.rol, pet.modo, pet.nivel)
         self.fm, self.fd = {"melee": (1.0, 0.0), "distancia": (0.0, 1.0)}.get(pet.estilo, (0.5, 0.5))
         # fracción de cada DOMINIO que cuenta (los % de daños melé/distancia siguen usando fm/fd)
         self.fm_dom, self.fd_dom = (1.0, 1.0) if perfil.get("suma_estilos") else (self.fm, self.fd)
@@ -407,7 +408,8 @@ def evaluar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto | None = N
     util = {}
     for s, w in ctx.util.items():
         ref = ctx.ref_util(s)
-        val = (min(tot[s], P.TOPE_UTIL[s]) if s in P.TOPE_UTIL else tot[s]) - ref
+        dentro = min(tot[s], ctx.tope_util.get(s, math.inf))
+        val = dentro + P.RESIDUO_UTIL.get(s, 0.0) * (tot[s] - dentro) - ref
         util[s] = w * em_ref * val
     comp["utilidades"] = sum(util.values())
     puntuacion = sum(comp.values())
@@ -462,5 +464,6 @@ def evaluar(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto | None = N
         "avisos": t["avisos"],
         # datos para la linealización del optimizador
         "_punto": {"M": M, "Mc": Mc, "D": D, "Dc": Dc, "c": c, "Mh": Mh, "Dh": Dh,
-                   "em_ref": em_ref, "pv_flat": ctx.pv_base + tot["pv"], "pv_pct": tot["pv_pct"]},
+                   "em_ref": em_ref, "pv_flat": ctx.pv_base + tot["pv"], "pv_pct": tot["pv_pct"],
+                   "saturadas": [s for s in ("placaje", "esquiva") if tot[s] >= ctx.tope_util[s]]},
     }

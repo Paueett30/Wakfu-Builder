@@ -137,3 +137,19 @@ def test_teoria_de_la_materia_tambien_resta_curas(cat):
     """Texto oficial: «-50% Damage and Heals». A un curandero no le sale a cuenta."""
     sb = next(s for s in cat.sublis.values() if s.nombre_fr == "Théorie de la matière")
     assert sb.efecto["fijo"]["curas"] == -50 == sb.efecto["fijo"]["di"]
+
+
+def test_placaje_y_esquiva_tienen_tope(cat):
+    """Sin tope, un Belíade 200 de daño salía con 2.665 de placaje y un 25 % menos de daño."""
+    base = {"clase": "beliade", "nivel": 200, "elementos": list(C.ELEMENTOS), "rol": "hibrido", "estilo": "melee",
+            "prioridad": "dano", "opti": True, "blancos": True, "arquetipo": "elemental",
+            "minimos": {"pa": 11, "pm": 5, "pw": 6, "res_pct": 80}, "tiempo_max": 40}
+    normal, tanque = (Contexto(Peticion.desde_dict({**base, "rol": r}), cat).tope_util for r in ("hibrido", "tanque"))
+    assert (normal["placaje"], normal["esquiva"]) == (300, 600) and (tanque["placaje"], tanque["esquiva"]) == (600, 1000)
+    r = optimizar(Peticion.desde_dict(base), cat)
+    ev = r["evaluacion"]
+    assert r["errores"] == [] and r["minimos"] == []
+    assert ev["firmes"].get("placaje", 0) < 1200
+    util = ev["utilidades"]
+    assert util.get("placaje", 0) + util.get("esquiva", 0) < 0.15 * ev["em"]["ref"]
+    assert ev["em"]["dano"] > 7600      # sin tope: 7058

@@ -77,7 +77,9 @@ EM         = EM_normal + %crítico × (EM_crítico − EM_normal)
   sugiere un mínimo de 6 PW.
 - **Puntuación total** = `pesoDaño × EM_daño + pesoCura × EM_cura + λ × R × (S − S₀) + utilidades`.
   Utilidades = fracción de R por unidad: PA/PM/alcance/PW **por encima de tu mínimo** (con los topes de 16/8/6/20),
-  placaje, esquiva, iniciativa, voluntad, armadura dada/recibida.
+  placaje, esquiva, iniciativa, voluntad, armadura dada/recibida. A partir de 1,5 × nivel de placaje y 3 × nivel de
+  esquiva (3 y 5 × nivel en tanque y PvP) cada punto vale solo un 10 %: es la mediana (y el 10 % superior) de 439 builds públicas de nivel
+  200‑245. Sin tope, un set de daño de nivel 200 sacrificaba un 25 % de daño por 2.600 de placaje.
   Pesos por rol (daño, cura): Daño (1, 0) · Curación (0,15, 1) · Híbrido (1, 0,5) · Tanque (0,4, 0) · Soporte (0,4, 0,5).
   Todo está en `fragua/reglas/perfiles.py`.
 - Para comparar dos sets (comparador, alternativas, builds guardados) se usa siempre la misma R.
