@@ -153,3 +153,19 @@ def test_placaje_y_esquiva_tienen_tope(cat):
     util = ev["utilidades"]
     assert util.get("placaje", 0) + util.get("esquiva", 0) < 0.15 * ev["em"]["ref"]
     assert ev["em"]["dano"] > 7600      # sin tope: 7058
+
+
+def test_se_proponen_sublimaciones_con_condicion_de_maximo(cat):
+    """Antes el arquetipo estándar las descartaba todas y el hueco épico podía quedarse vacío."""
+    base = {"clase": "sacrogrito", "nivel": 65, "elementos": ["fuego", "tierra", "aire"], "rol": "dano", "estilo": "melee",
+            "prioridad": "dano", "opti": True, "blancos": True, "minimos": {"pa": 12, "pm": 5, "pw": 6}, "tiempo_max": 30,
+            "fijar": {"anillo1": 9723, "anillo2": 21692}}
+    def forja(**k):
+        r = optimizar(Peticion.desde_dict({**base, **k}), cat)
+        assert r["errores"] == [] and r["minimos"] == []
+        assert {9723, 21692} <= set(r["build"].objetos.values())
+        return r, cat.subli_de_pergamino(r["build"].epica)[0].nombre
+    r, epica = forja()
+    assert epica == "Constancia" and r["evaluacion"]["firmes"]["critico"] <= 10
+    r, epica = forja(excluir_sublis=["Constancia"])
+    assert epica == "Medida III" and 25 < r["evaluacion"]["firmes"]["critico"] <= 50

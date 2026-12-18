@@ -82,6 +82,10 @@ EM         = EM_normal + %crítico × (EM_crítico − EM_normal)
   200‑245. Sin tope, un set de daño de nivel 200 sacrificaba un 25 % de daño por 2.600 de placaje.
   Pesos por rol (daño, cura): Daño (1, 0) · Curación (0,15, 1) · Híbrido (1, 0,5) · Tanque (0,4, 0) · Soporte (0,4, 0,5).
   Todo está en `fragua/reglas/perfiles.py`.
+- Las sublimaciones con condición de «como máximo» (Constancia ≤ 10 % de crítico, Medida III ≤ 50 %, Secreto crítico,
+  Brutalidad…) se prueban en cualquier set opti y el modelo hace cumplir la condición. Las de «dominios secundarios
+  ≤ 0» solo entran en el arquetipo elemental puro. Si el set no sale con Medida III, se prueba además el camino
+  de mucho crítico con ella y se queda el mejor.
 - Para comparar dos sets (comparador, alternativas, builds guardados) se usa siempre la misma R.
 
 ## 3. PvE frente a PvP y roles (consenso de las guías; los pesos son ⚠️ de Fragua)

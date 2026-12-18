@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 import time
 from collections import Counter, defaultdict
+from dataclasses import replace
 
 import numpy as np
 from ortools.linear_solver import pywraplp
@@ -32,6 +33,10 @@ BIGM_DEF = 20000
 TOPK = 30          # candidatos por hueco y clase tras ordenar por valor lineal
 TOPK_RESTR = 8     # además, los mejores en cada estadística con mínimo (PA, PM, alcance, PW…)
 
+# Estadísticas que algunas sublimaciones piden «como máximo» (Constancia, Medida III, Secreto crítico, Brutalidad…):
+# en ellas tener menos puede ser mejor, así que no cuentan como ventaja al podar objetos
+CON_MAXIMO = {"critico", "alcance", "dom_critico"}
+
 ARQUETIPOS = {
     "estandar": {"nombre": "Estándar", "restr": [], "bidir": set()},
     "elemental": {"nombre": "Elemental puro (dominios secundarios ≤ 0)", "restr": [("secundarios", "<=", 0)],
@@ -40,13 +45,9 @@ ARQUETIPOS = {
 
 
 def subli_permitida(ef: dict, arquetipo: str) -> bool:
-    """En 'estándar' se excluyen las sublimaciones con condiciones de máximo (no monótonas);
-    en 'elemental' se permiten las que exigen secundarios <= 0."""
-    for stat, op, _ in ef.get("cond", []):
-        if op == "<=" and stat != "min_alcance":
-            if not (arquetipo == "elemental" and stat == "secundarios"):
-                return False
-    return True
+    """Las que exigen secundarios <= 0 solo van en 'elemental'. El resto de condiciones (también las
+    de máximo, como «crítico <= 10») las hace cumplir el propio modelo."""
+    return arquetipo == "elemental" or all(stat != "secundarios" for stat, _, _ in ef.get("cond", []))
 
 
 def gradientes(ctx: Contexto, p: dict) -> dict:
@@ -176,8 +177,9 @@ def candidatos(pet: Peticion, cat: Catalogo, ctx: Contexto, arquetipo: str = "es
     info = {"antes": 0, "dominancia": 0, "despues": 0}
     # estadísticas cuya subida puede romper una condición (no monótonas): se exige igualdad
     bidireccionales = set(ARQUETIPOS[arquetipo]["bidir"])
-    for s in pet.maximos:
-        bidireccionales.add(s)
+    bidireccionales.update(pet.maximos)
+    if pet.opti:
+        bidireccionales |= CON_MAXIMO
     for grupo in C.GRUPOS_EQUIPABLES:
         lista = []
         for o in cat.por_grupo.get(grupo, []):
@@ -910,6 +912,27 @@ def pulir(build: Build, pet: Peticion, cat: Catalogo, ctx: Contexto, ev: dict, p
     return build, ev, mejoras
 
 
+def probar_con_critico(r: dict, pet: Peticion, cat: Catalogo, arquetipo: str, topk: int | None, tiempo: float) -> dict:
+    """Medida III (+20 % de daño crítico con <= 50 % de crítico) solo rinde con mucho crítico, y partiendo de poco
+    la linealización no llega a ella: se queda en Constancia, Brutalidad, Manejo: Daga… Si el set no ha salido con
+    Medida III, se resuelve otra vez con ella como única épica y se devuelve el mejor de los dos."""
+    b = r["build"]
+    medida = next((sb for sb in cat.sublis.values() if sb.nombre_fr == "Mesure III"), None)
+    if (not b or not b.epica or arquetipo == "elemental" or medida is None or vetada(medida, pet)
+            or cat.subli_de_pergamino(b.epica)[0] is medida):
+        return r
+    resto = [sb.nombre for sb in cat.sublis.values() if sb.tipo == "epica" and sb is not medida]
+    otro = Optimizador(replace(pet, excluir_sublis=[*pet.excluir_sublis, *resto]), cat, arquetipo, topk)
+    otro.ctx.em_ref_fijo = r["ctx"].em_ref_fijo
+    r2 = otro.resolver(tiempo=tiempo)
+    if not r2["build"]:
+        return r
+    ev2 = evaluar(r2["build"], pet, cat, r["ctx"])
+    if ev2["puntuacion"] <= evaluar(b, pet, cat, r["ctx"])["puntuacion"] or minimos_incumplidos(pet, ev2):
+        return r
+    return {**r2, "evaluacion": ev2, "ctx": r["ctx"], "historial": r["historial"] + r2["historial"]}
+
+
 def optimizar(pet: Peticion, cat: Catalogo, topk: int | None = TOPK) -> dict:
     """Resuelve cada arquetipo aplicable, pule el mejor con búsqueda local y valida."""
     t0 = time.time()
@@ -927,8 +950,10 @@ def optimizar(pet: Peticion, cat: Catalogo, topk: int | None = TOPK) -> dict:
         opt = Optimizador(pet, cat, a, topk)
         opt.ctx.em_ref_fijo = em_ref
         # el modo opti arranca desde el punto del modo normal (mejor linealización)
-        r = opt.resolver(tiempo=pet.tiempo_max / len(arqs), p0=p0)
+        t_arq, turno = time.time(), pet.tiempo_max / len(arqs)
+        r = opt.resolver(tiempo=turno, p0=p0)
         r["ctx"] = opt.ctx
+        r = probar_con_critico(r, pet, cat, a, topk, max(3.0, turno - (time.time() - t_arq)))
         resultados.append(r)
         if r["evaluacion"] and p0 is None:
             p0 = r["punto"]
