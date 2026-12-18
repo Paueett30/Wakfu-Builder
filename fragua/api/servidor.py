@@ -120,6 +120,7 @@ def meta():
 def api_optimizar(datos: dict):
     c = cat()
     pet = Peticion.desde_dict(datos)
+    pet.em_ref = None      # la escala se calcula para cada set: una heredada de otro nivel falsea el reparto daño/aguante
     pet.tiempo_max = max(3.0, min(90.0, float(datos.get("tiempo_max", 40 if pet.opti else 10))))
     # Estándar a nivel 200+: 80 % de resistencia en cada elemento, salvo que el usuario lo haya
     # quitado a mano (res_auto = false). También protege si el navegador usa una interfaz antigua.

@@ -66,6 +66,13 @@ function segmentado(id, opciones, valor, alCambiar) {
   };
 }
 
+// Lo que se ajustó pensando en otra clase (a mano o al abrir un build guardado) no vale para la nueva
+function reiniciarAvanzados() {
+  const p = S.pet, auto = { arquetipo: "auto", uso_espalda: null, uso_berserker: null, uso_indirecto: null, combate_corto: null };
+  const habia = Object.keys(auto).some((k) => p[k] !== auto[k]) || p.excluir_sublis.length > 0 || Object.keys(p.maximos).length > 0;
+  Object.assign(p, auto, { excluir_sublis: [], maximos: {} });
+  return habia;
+}
 function pintarControles() {
   const m = S.meta, p = S.pet;
   $("#selClase").innerHTML = m.clases.map((c) => `<option value="${c.clave}" ${c.clave === p.clase ? "selected" : ""}>${esc(c.nombre)}</option>`).join("");
@@ -73,10 +80,11 @@ function pintarControles() {
     p.clase = e.target.value;
     p.elementos = [...claseActual().elementos];
     const perfil = p.perfil_clase ? claseActual().perfil : null, sug = [];
+    if (reiniciarAvanzados()) sug.push("ajustes avanzados en automático");
     if (perfil && perfil.estilo && perfil.estilo !== p.estilo) { p.estilo = perfil.estilo; pintarEstilo(); sug.push(`estilo ${S.meta.estilos[p.estilo].toLowerCase()}`); }
     if (perfil && perfil.pw_min && !p.minimos.pw) { p.minimos.pw = perfil.pw_min; pintarMinimos(); sug.push(`mínimo de ${perfil.pw_min} PW`); }
-    if (sug.length) toast(`Sugerido para ${claseActual().nombre}: ${sug.join(" y ")}`);
-    pintarClase(); pintarElementos(); guardarLocal();
+    if (sug.length) toast(`Sugerido para ${claseActual().nombre}: ${sug.join(", ")}`);
+    pintarControles(); pintarElementos(); guardarLocal();
   };
   pintarClase(); pintarElementos();
   segmentado("#segRol", m.roles, p.rol, (v) => { p.rol = v; pintarUsos(); guardarLocal(); });
@@ -100,7 +108,8 @@ function pintarControles() {
   });
   $("#opcionesOpti").classList.toggle("oculto", !p.opti);
   $("#chkBlancos").checked = p.blancos; $("#chkBlancos").onchange = (e) => { p.blancos = e.target.checked; guardarLocal(); };
-  $("#selArquetipo").value = p.arquetipo; $("#selArquetipo").onchange = (e) => { p.arquetipo = e.target.value; guardarLocal(); };
+  $("#selArquetipo").value = p.arquetipo; $("#selArquetipo").onchange = (e) => { p.arquetipo = e.target.value; avisoArquetipo(); guardarLocal(); };
+  avisoArquetipo();
   $("#chkReliquia").checked = p.permitir_reliquia; $("#chkReliquia").onchange = (e) => { p.permitir_reliquia = e.target.checked; guardarLocal(); };
   $("#chkEpico").checked = p.permitir_epico; $("#chkEpico").onchange = (e) => { p.permitir_epico = e.target.checked; guardarLocal(); };
   $("#chkOcultos").checked = p.incluir_ocultos; $("#chkOcultos").onchange = (e) => { p.incluir_ocultos = e.target.checked; guardarLocal(); };
@@ -113,6 +122,9 @@ function pintarControles() {
   numCampo("#numIndirecto", "uso_indirecto", 100); numCampo("#numTiempo", "tiempo_max");
   resEstandar(true);
   pintarMinimos(); pintarNivel(); pintarFijados();
+}
+function avisoArquetipo() {
+  $("#avisoArquetipo").classList.toggle("oculto", S.pet.arquetipo !== "elemental");
 }
 function pintarEstilo() {
   segmentado("#segEstilo", S.meta.estilos, S.pet.estilo, (v) => { S.pet.estilo = v; guardarLocal(); });
@@ -480,7 +492,9 @@ function paquete() {
 }
 async function cargarPaquete(pk, aviso) {
   if (!pk || !pk.build) throw new Error("JSON no válido: falta 'build'");
-  S.pet = { ...S.pet, ...pk.peticion, fijar: S.pet.fijar, excluir: S.pet.excluir };
+  // em_ref es la escala de puntos de ESE build: heredarla estropearía el siguiente set que se forje
+  const { em_ref: _ref, tiempo_max: _t, ...ajustes } = pk.peticion || {};
+  S.pet = { ...S.pet, ...ajustes, excluir_sublis: ajustes.excluir_sublis || [], maximos: ajustes.maximos || {}, fijar: S.pet.fijar, excluir: S.pet.excluir };
   pintarControles();
   const d = await api("/api/evaluar", { peticion: { ...pk.peticion, em_ref: pk.em_ref }, build: pk.build });
   d.em_ref = pk.em_ref || d.em_ref;
@@ -648,6 +662,8 @@ async function iniciar() {
   const guardado = leerLocal();
   // antes el daño indirecto vacío se guardaba como 0: ahora vacío = automático según la clase
   if (guardado && !guardado.ind_auto && !guardado.uso_indirecto) guardado.uso_indirecto = null;
+  // hasta la 1.4.1 se heredaban la escala y el arquetipo del último build abierto
+  if (guardado && "em_ref" in guardado) { delete guardado.em_ref; guardado.arquetipo = "auto"; guardado.tiempo_max = null; }
   if (guardado) S.pet = { ...S.pet, ...guardado, ind_auto: true };
   if (!S.meta.clases.some((c) => c.clave === S.pet.clase)) S.pet.clase = "yopuka";
   $("#verApp").textContent = S.meta.version_app ? `v${S.meta.version_app}` : "";

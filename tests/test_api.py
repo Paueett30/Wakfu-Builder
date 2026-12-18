@@ -37,3 +37,14 @@ def test_buscar_objetos_y_comparar():
     ids = [o["id"] for o in r.json()["objetos"][:2]]
     r2 = cliente.post("/api/comparar", json={"peticion": {"clase": "ocra", "nivel": 50}, "build": {}, "ids": ids})
     assert r2.status_code == 200 and len(r2.json()["objetos"]) == 2
+
+
+def test_optimizar_ignora_la_escala_de_otro_build():
+    """Un build abierto dejaba su em_ref en la petición: a nivel 65 hundía el daño a cambio de aguante."""
+    pet = {"clase": "sacrogrito", "nivel": 65, "elementos": ["fuego", "tierra", "aire"], "rol": "dano", "estilo": "melee",
+           "prioridad": "dano", "opti": True, "blancos": True, "minimos": {"pa": 12, "pm": 5}, "tiempo_max": 20}
+    d = cliente.post("/api/optimizar", json=dict(pet, em_ref=3930)).json()
+    f = d["evaluacion"]["firmes"]
+    assert d["em_ref"] < 3000
+    assert d["evaluacion"]["em"]["dano"] > 1200
+    assert f.get("dom_melee", 0) > 150 and f.get("dom_berserker", 0) > 100
