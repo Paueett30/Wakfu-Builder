@@ -19,6 +19,8 @@ const S = {
   },
   res: null,          // último resultado mostrado
   modificado: false,
+  notas: "",          // notas del build mostrado
+  guardado: null,     // nombre con el que está guardado (null = sin guardar)
   comparar: [],
 };
 
@@ -245,6 +247,7 @@ async function optimizar() {
     const pet = { ...S.pet }; for (const k of Object.keys(pet)) if (pet[k] === null) delete pet[k];
     const d = await api("/api/optimizar", pet);
     S.modificado = false;
+    ponerNotas("", null);
     mostrar(d);
     activarPestana("equipo");
   } catch (e) {
@@ -488,9 +491,35 @@ function pintarCaracs(d) {
 // ---------------------------------------------------------------- exportar / compartir / guardar
 function paquete() {
   return { app: "fragua", formato: 1, version_datos: S.res.version_datos, peticion: S.res.peticion, build: S.res.build,
-    em_ref: S.res.em_ref, puntuacion: S.res.evaluacion.puntuacion };
+    em_ref: S.res.em_ref, puntuacion: S.res.evaluacion.puntuacion, ...(S.notas.trim() ? { notas: S.notas } : {}) };
 }
-async function cargarPaquete(pk, aviso) {
+// Notas: en un build guardado se guardan solas al escribir; si no, viajan con él al guardarlo o exportarlo
+function ponerNotas(texto, guardado) {
+  S.notas = String(texto || ""); S.guardado = guardado || null;
+  $("#txtNotas").value = S.notas;
+  estadoNotas();
+}
+function estadoNotas(texto) {
+  $("#txtNotas").disabled = !S.res;
+  $("#ayudaNotas").textContent = texto || (S.guardado ? `Notas de «${S.guardado}». Se guardan solas al escribir.`
+    : S.res ? "Este build aún no está guardado: las notas se guardarán con él cuando pulses «Guardar»." : "Forja o abre un build para escribir sus notas.");
+}
+const notasPendientes = {};   // nombre -> temporizador: cada build guarda lo suyo aunque abras otro enseguida
+function escribirNotas() {
+  S.notas = $("#txtNotas").value;
+  const nombre = S.guardado, notas = S.notas;
+  if (!nombre) return;
+  estadoNotas("Guardando…");
+  clearTimeout(notasPendientes[nombre]);
+  notasPendientes[nombre] = setTimeout(async () => {
+    delete notasPendientes[nombre];
+    let aviso = `Notas de «${nombre}» guardadas.`;
+    try { await api(`/api/builds/${encodeURIComponent(nombre)}/notas`, { notas }, "PUT"); }
+    catch (e) { aviso = "No se han podido guardar las notas: " + e.message; toast(aviso, 5000); }
+    if (S.guardado === nombre && !notasPendientes[nombre]) estadoNotas(aviso);
+  }, 500);
+}
+async function cargarPaquete(pk, aviso, guardado) {
   if (!pk || !pk.build) throw new Error("JSON no válido: falta 'build'");
   // em_ref es la escala de puntos de ESE build: heredarla estropearía el siguiente set que se forje
   const { em_ref: _ref, tiempo_max: _t, ...ajustes } = pk.peticion || {};
@@ -500,6 +529,7 @@ async function cargarPaquete(pk, aviso) {
   d.em_ref = pk.em_ref || d.em_ref;
   S.modificado = false;
   mostrar(d);
+  ponerNotas(pk.notas, guardado);
   activarPestana("equipo");
   if (aviso) toast(aviso);
 }
@@ -537,8 +567,9 @@ function engancharAcciones() {
     try { await cargarPaquete(JSON.parse(await f.text()), "Build importado."); } catch (err) { toast(err.message, 5000); }
     e.target.value = "";
   };
-  $("#btnGuardar").onclick = () => dialogo("Guardar build", `<label>Nombre<input type="text" id="txtNombre" value="${esc(`${S.res.peticion.clase} ${S.res.peticion.nivel}${S.res.peticion.opti ? " opti" : ""}`)}"></label>`, async () => {
-    try { await api("/api/builds", { nombre: $("#txtNombre").value, ...paquete() }); toast("Guardado."); cargarBuilds(); } catch (e) { toast(e.message); }
+  $("#btnGuardar").onclick = () => dialogo("Guardar build", `<label>Nombre<input type="text" id="txtNombre" value="${esc(S.guardado || `${S.res.peticion.clase} ${S.res.peticion.nivel}${S.res.peticion.opti ? " opti" : ""}`)}"></label>`, async () => {
+    const nombre = $("#txtNombre").value.trim();
+    try { await api("/api/builds", { nombre, ...paquete() }); S.guardado = nombre; estadoNotas(); toast("Guardado."); cargarBuilds(); } catch (e) { toast(e.message); }
   });
   $("#btnTexto").onclick = async () => { try { await navigator.clipboard.writeText(textoResumen()); toast("Resumen copiado al portapapeles."); } catch (_) { toast("No se pudo copiar."); } };
 }
@@ -586,15 +617,17 @@ async function pintarComparador() {
 // ---------------------------------------------------------------- builds guardados
 async function cargarBuilds() {
   const d = await api("/api/builds");
-  $("#listaBuilds").innerHTML = d.builds.length ? d.builds.map((b) => `<div class="build-it"><div><b>${esc(b.nombre)}</b><br>
+  $("#listaBuilds").innerHTML = d.builds.length ? d.builds.map((b) => `<div class="build-it"><div><b>${esc(b.nombre)}</b>${b.con_notas ? ` <span title="Tiene notas">📝</span>` : ""}<br>
     <small>${esc(b.clase || "")} · nivel ${b.nivel || "?"} · ${b.opti ? "Set opti" : "Mejor set"} · ${fmt(b.puntuacion)} pts · ${esc((b.guardado || "").replace("T", " "))}</small></div>
     <div><button class="boton" data-cargar="${esc(b.nombre)}">Abrir</button> <button class="boton" data-borrar="${esc(b.nombre)}">Borrar</button></div></div>`).join("")
     : `<p class="tenue">Aún no has guardado ningún build.</p>`;
   $$("[data-cargar]").forEach((b) => b.onclick = async () => {
-    try { await cargarPaquete(await api(`/api/builds/${encodeURIComponent(b.dataset.cargar)}`), "Build cargado."); } catch (e) { toast(e.message); }
+    try { await cargarPaquete(await api(`/api/builds/${encodeURIComponent(b.dataset.cargar)}`), "Build cargado.", b.dataset.cargar); } catch (e) { toast(e.message); }
   });
   $$("[data-borrar]").forEach((b) => b.onclick = () => dialogo("Borrar build", `<p>¿Borrar «${esc(b.dataset.borrar)}»? No se puede deshacer.</p>`, async () => {
-    await api(`/api/builds/${encodeURIComponent(b.dataset.borrar)}`, null, "DELETE"); cargarBuilds();
+    await api(`/api/builds/${encodeURIComponent(b.dataset.borrar)}`, null, "DELETE");
+    if (S.guardado === b.dataset.borrar) { S.guardado = null; estadoNotas(); }
+    cargarBuilds();
   }));
 }
 
@@ -671,6 +704,7 @@ async function iniciar() {
   pintarComo();
   $("#selGrupo").innerHTML += [...new Set(S.meta.huecos.map((h) => h.grupo))].map((g) => `<option value="${g}">${esc(S.meta.huecos.find((h) => h.grupo === g).etiqueta.replace(/ \d$/, ""))}</option>`).join("");
   $("#btnOptimizar").onclick = optimizar;
+  $("#txtNotas").oninput = escribirNotas; estadoNotas();
   $("#pestanas").onclick = (e) => { const b = e.target.closest(".pestana"); if (b) activarPestana(b.dataset.p); };
   $("#txtBuscar").oninput = () => { clearTimeout(tBuscar); tBuscar = setTimeout(buscar, 250); };
   $("#selGrupo").onchange = buscar; $("#chkHastaNivel").onchange = buscar;

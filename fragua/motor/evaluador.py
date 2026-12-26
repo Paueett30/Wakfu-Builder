@@ -255,7 +255,8 @@ def totales(build: Build, ctx: Contexto) -> dict:
                 "modelada": sb.modelada, "fuente": sb.fuente, "parcial": bool((sb.efecto or {}).get("parcial")),
                 "texto": (sb.efecto or {}).get("texto") or (" · ".join(sb.texto) if sb.texto else "sin descripción en la wiki"),
                 "texto_wiki": sb.texto,
-                "activa": False, "motivo": None, "uptime": 1.0, "stats": {}}
+                "activa": False, "motivo": None, "uptime": 1.0, "stats": {},
+                "permanente": (sb.efecto or {}).get("permanente", ())}
         if sb.modelada:
             motivo = condicion_estatica(sb.efecto, ctx, grupos_arma)
             if motivo:
@@ -272,7 +273,7 @@ def totales(build: Build, ctx: Contexto) -> dict:
             if not a["activa"]:
                 continue
             for s, v in a["stats"].items():
-                if a["uptime"] >= 0.999:
+                if a["uptime"] >= 0.999 or s in a["permanente"]:
                     f[s] += v
                 else:
                     c[s] += v * a["uptime"]
@@ -317,7 +318,7 @@ def totales(build: Build, ctx: Contexto) -> dict:
     for a in activas:
         if a["activa"]:
             for s, v in a["stats"].items():
-                fuentes[s]["sublimaciones"] += v * (a["uptime"] if a["uptime"] < 0.999 else 1)
+                fuentes[s]["sublimaciones"] += v * (a["uptime"] if a["uptime"] < 0.999 and s not in a["permanente"] else 1)
 
     return {"firme": dict(f), "cond": dict(c), "fuentes": {k: dict(v) for k, v in fuentes.items()},
             "multi_dom": multi_dom, "multi_res": multi_res, "sublimaciones": activas,

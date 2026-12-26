@@ -107,6 +107,7 @@
 
     <nav class="pestanas" id="pestanas">
       <button class="pestana activa" data-p="equipo">Equipo recomendado</button>
+      <button class="pestana" data-p="notas">Notas</button>
       <button class="pestana" data-p="comparador">Comparador de ítems</button>
       <button class="pestana" data-p="builds">Mis builds</button>
       <button class="pestana" data-p="como">Cómo puntúa</button>
@@ -138,6 +139,14 @@
         <div id="panelSublis"></div>
         <div class="huecos" id="huecos"></div>
         <div id="panelCaracs"></div>
+      </div>
+    </section>
+
+    <section id="p-notas" class="vista oculto">
+      <div class="panel">
+        <h3>Notas del build</h3>
+        <p class="ayuda" id="ayudaNotas"></p>
+        <textarea id="txtNotas" class="notas" aria-label="Notas del build" placeholder="Cómo se juega, rotación, mejoras pendientes, qué cambiar según el jefe…"></textarea>
       </div>
     </section>
 

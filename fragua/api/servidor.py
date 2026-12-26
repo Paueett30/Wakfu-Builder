@@ -198,7 +198,7 @@ def builds_listar():
             d = json.loads(f.read_text(encoding="utf-8"))
             out.append({"nombre": d.get("nombre", f.stem), "guardado": d.get("guardado"),
                         "clase": d.get("peticion", {}).get("clase"), "nivel": d.get("peticion", {}).get("nivel"),
-                        "puntuacion": d.get("puntuacion"), "opti": d.get("peticion", {}).get("opti")})
+                        "puntuacion": d.get("puntuacion"), "con_notas": bool((d.get("notas") or "").strip()), "opti": d.get("peticion", {}).get("opti")})
         except Exception:  # noqa: BLE001
             continue
     return {"builds": out}
@@ -221,6 +221,18 @@ def builds_leer(nombre: str):
     if not f.exists():
         raise HTTPException(404, "No existe")
     return json.loads(f.read_text(encoding="utf-8"))
+
+
+@app.put("/api/builds/{nombre}/notas")
+def builds_notas(nombre: str, datos: dict):
+    """Cambia solo las notas de un build guardado."""
+    f = _ruta_build(nombre)
+    if not f.exists():
+        raise HTTPException(404, "No existe")
+    d = json.loads(f.read_text(encoding="utf-8"))
+    d["notas"] = str(datos.get("notas") or "")
+    f.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True}
 
 
 @app.delete("/api/builds/{nombre}")

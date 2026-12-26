@@ -145,7 +145,7 @@ def test_placaje_y_esquiva_tienen_tope(cat):
             "prioridad": "dano", "opti": True, "blancos": True, "arquetipo": "elemental",
             "minimos": {"pa": 11, "pm": 5, "pw": 6, "res_pct": 80}, "tiempo_max": 40}
     normal, tanque = (Contexto(Peticion.desde_dict({**base, "rol": r}), cat).tope_util for r in ("hibrido", "tanque"))
-    assert (normal["placaje"], normal["esquiva"]) == (300, 600) and (tanque["placaje"], tanque["esquiva"]) == (600, 1000)
+    assert (normal["placaje"], normal["esquiva"]) == (340, 680) and (tanque["placaje"], tanque["esquiva"]) == (900, 1260)
     r = optimizar(Peticion.desde_dict(base), cat)
     ev = r["evaluacion"]
     assert r["errores"] == [] and r["minimos"] == []
@@ -169,3 +169,18 @@ def test_se_proponen_sublimaciones_con_condicion_de_maximo(cat):
     assert epica == "Constancia" and r["evaluacion"]["firmes"]["critico"] <= 10
     r, epica = forja(excluir_sublis=["Constancia"])
     assert epica == "Medida III" and 25 < r["evaluacion"]["firmes"]["critico"] <= 50
+
+
+def test_mele_y_distancia_llegan_a_40():
+    """Wakfuli y sus builds públicas: 40 puntos de máximo, no 20."""
+    assert C.CARACTERISTICAS["fue_melee"][3] == 40 == C.CARACTERISTICAS["fue_dist"][3]
+
+
+def test_fuerza_bruta_quita_los_pw_siempre(cat):
+    """Los daños cuentan en parte si la clase no gasta PW, pero los PW máximos se pierden enteros."""
+    fb = next(s for s in cat.sublis.values() if s.nombre_fr == "Puissance brute")
+    casco = next(o for o in cat.por_grupo["casco"] if o["engarces"] > 0 and o["nivel"] == 200 and not o["stats"].get("pw"))
+    b = Build(objetos={"casco": casco["id"]}, sublimaciones={"casco": fb.pergaminos[2]})
+    e = evaluar(b, Peticion.desde_dict({"clase": "sacrogrito", "nivel": 200, "opti": True}), cat)
+    assert e["firmes"]["pw"] == C.BASE["pw"] - 2 and not e["condicionales"].get("pw")
+    assert 0 < e["condicionales"]["di"] < 12

@@ -249,6 +249,7 @@ input[type=range] { accent-color: var(--acento); width: 160px; }
 .tabla-comp .mejor { color: var(--ok); font-weight: 700; }
 .tabla-comp .delta-pos { color: var(--ok); font-weight: 700; } .tabla-comp .delta-neg { color: var(--mal); font-weight: 700; }
 .build-it { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid var(--borde-2); border-radius: 10px; margin: 8px 0; background: var(--panel-2); }
+.notas { width: 100%; min-height: 420px; box-sizing: border-box; resize: vertical; margin-top: 10px; padding: 12px; background: var(--panel-2); color: var(--texto); border: 1px solid var(--borde-2); border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.6; }
 .build-it small { color: var(--muy-tenue); }
 .prosa { max-width: 900px; }
 .prosa h4 { margin: 18px 0 6px; color: var(--acento-2); }

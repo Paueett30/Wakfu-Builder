@@ -11,7 +11,7 @@ nivel, elementos, rol, estilo, prioridad y enfoque PvE/PvP, y lo **explica pieza
   mínimos de PA/PM/alcance/PW/crítico/resistencia, objetos fijados o excluidos.
 - Interfaz: dominios y resistencias por elemento, desglose de PA/PM/alcance/PW, tarjeta por hueco con
   "Destaca por…", alternativas reales clicables (se recalcula al instante), comparador de ítems con puntos exactos en
-  tu set, características recomendadas, guardar builds, exportar/importar JSON, enlace para compartir y copiar resumen.
+  tu set, características recomendadas, guardar builds con notas, exportar/importar JSON, enlace para compartir y copiar resumen.
 
 ## Datos
 

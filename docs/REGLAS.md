@@ -77,8 +77,8 @@ EM         = EM_normal + %crítico × (EM_crítico − EM_normal)
   sugiere un mínimo de 6 PW.
 - **Puntuación total** = `pesoDaño × EM_daño + pesoCura × EM_cura + λ × R × (S − S₀) + utilidades`.
   Utilidades = fracción de R por unidad: PA/PM/alcance/PW **por encima de tu mínimo** (con los topes de 16/8/6/20),
-  placaje, esquiva, iniciativa, voluntad, armadura dada/recibida. A partir de 1,5 × nivel de placaje y 3 × nivel de
-  esquiva (3 y 5 × nivel en tanque y PvP) cada punto vale solo un 10 %: es la mediana (y el 10 % superior) de 439 builds públicas de nivel
+  placaje, esquiva, iniciativa, voluntad, armadura dada/recibida. A partir de 1,7 × nivel de placaje y 3,4 × nivel de
+  esquiva (4,5 y 6,3 × nivel en tanque y PvP) cada punto vale solo un 10 %: es la mediana (y el 10 % superior) de 439 builds públicas de nivel
   200‑245. Sin tope, un set de daño de nivel 200 sacrificaba un 25 % de daño por 2.600 de placaje.
   Pesos por rol (daño, cura): Daño (1, 0) · Curación (0,15, 1) · Híbrido (1, 0,5) · Tanque (0,4, 0) · Soporte (0,4, 0,5).
   Todo está en `fragua/reglas/perfiles.py`.
@@ -145,8 +145,8 @@ campo "puntos extra por rama" para ajustarlo.
 | | % Curas recibidas | 6 % | 5 |
 | | % PV en armadura | 4 % | 10 (no se puntúa) |
 | Fuerza | Dominio elemental | 5 | — |
-| | Dominio melé | 8 | 20 |
-| | Dominio distancia | 8 | 20 |
+| | Dominio melé | 8 | 40 |
+| | Dominio distancia | 8 | 40 |
 | | PV | 20 | — |
 | Agilidad | Placaje | 6 | — |
 | | Esquiva | 6 | — |
@@ -162,6 +162,9 @@ campo "puntos extra por rama" para ajustarlo.
 | | Resistencia espalda | 4 | 20 |
 | | Resistencia crítica | 4 | 20 |
 | Mayor (1 cada una) | +1 PA · +1 PM y 20 dominio · +1 alcance y 40 dominio · +2 PW · +20 % armadura dada · +10 % DI · +50 res. elemental · +10 % curas · +10 % daño indirecto y 40 dominio | | |
+
+El máximo de 40 en melé y distancia sale de Wakfuli y de sus builds públicas: a nivel 200+, 134 de 151 builds que
+usan melé ponen exactamente 40.
 
 ## 6. Engarces (runas) ✅
 
@@ -230,7 +233,7 @@ más visitadas). La muestra indica qué se juega, no qué es óptimo.
 |---|---|---|
 | Sacrógrito | berserker al 90 % en daño/híbrido (30 % tanque), nunca negativo, «PV ≥ 90 %» al 10 %, sin probar elemental puro en automático | consejo de jugador; guía de MethodWakfu («capitalizar melé y berserk»); 16 de 24 builds llevan berserker (mediana 1011) y 0 de 24 lo tienen negativo |
 | Hipermago | cuenta solo el elemento más alto × 1,2; +30 % daños y +15 % curas | Corazón de Luz: «el dominio elemental más alto aumenta un 20 % y se copia» (Wiki, estados 7768-7771; las pasivas Vuelo del Alma e Iniciativa del Alma de wakfu.com lo corroboran) |
-| Sram | espalda al 80 % (PvP 60 %) | 23 de 24 builds con más de 250 de dominio espalda |
+| Sram | espalda al 80 % (PvP 60 %) | las 24 builds de la muestra tienen más de 250 de dominio espalda |
 | Tymador | melé y distancia cuentan enteros a la vez, espalda al 40 % | Huidizo convierte melé en distancia y Ruin al revés (Wiki, estados 7916 y 7917; guía de MethodWakfu); 23 y 24 de 24 builds llevan cada dominio |
 | Sram, Yopuka, Uginak, Tymador | en automático no se prueba «elemental puro» | ninguna de sus 96 builds va sin secundarios; la puntuación daba a veces un 1-5 % más al elemental puro, pero no modela las pasivas |
 | Tymador, Steamer, Sadida, Uginak | 70 %, 50 %, 40 % y 40 % de su daño es indirecto (resto de clases: 0 %) | las bombas y la torreta hacen daño indirecto (guías de MethodWakfu); llevan Ruina el 83 %, 54 %, 52 % y 46 % de sus builds. Los porcentajes exactos son estimación de Fragua |

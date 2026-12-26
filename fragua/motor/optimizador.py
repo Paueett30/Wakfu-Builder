@@ -634,9 +634,10 @@ class Optimizador:
         fe = ctx.factor_elemento(ef)
         propio = defaultdict(Lin)
         for s, v in ef.get("por_nivel", {}).items():
-            coef = v * f_up * (fe if s == "di" and ef.get("elemento") else 1)
+            siempre = s in ef.get("permanente", ())      # p. ej. los PW que quita Fuerza bruta
+            coef = v * (1.0 if siempre else f_up) * (fe if s == "di" and ef.get("elemento") else 1)
             if Lniv is not None:
-                destino[s].add(Lniv, coef)
+                (F if siempre else destino)[s].add(Lniv, coef)
                 propio[s].add(Lniv, v)
         for s, v in ef.get("pct_nivel", {}).items():
             if Lniv is not None:

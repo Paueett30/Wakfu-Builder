@@ -77,8 +77,9 @@ CLASICAS: dict[str, dict] = {
                                 "Fragua cuenta de media −5 % directo y +5 % indirecto por nivel"},
     # Fuerza bruta: −1 PW máx. por nivel; +2 % de daños por nivel por cada PW gastado en el turno (máx. 16 %).
     # Se supone que se gastan 3 PW por turno (clases que viven del PW) -> +6 % por nivel; a partir de
-    # nivel 3 llega al tope de 16 %, así que se limita a nivel 2.
-    "Puissance brute": {"por_nivel": {"pw": -1, "di": 6}, "nivel_max": 2, "gasta_pw": True,
+    # nivel 3 llega al tope de 16 %, así que se limita a nivel 2. Los PW se pierden siempre («permanente»),
+    # aunque los daños se cuenten solo en parte.
+    "Puissance brute": {"por_nivel": {"pw": -1, "di": 6}, "nivel_max": 2, "gasta_pw": True, "permanente": ("pw",),
                         "texto": "−1 PW máx. por nivel; +2 % de daños por nivel por cada PW gastado en el turno (máx. 16 %). "
                                  "Fragua supone 3 PW por turno y lo limita a nivel 2"},
     # --- PA / PM / alcance / PW ---

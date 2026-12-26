@@ -48,3 +48,18 @@ def test_optimizar_ignora_la_escala_de_otro_build():
     assert d["em_ref"] < 3000
     assert d["evaluacion"]["em"]["dano"] > 1200
     assert f.get("dom_melee", 0) > 150 and f.get("dom_berserker", 0) > 100
+
+
+def test_notas_de_un_build(tmp_path, monkeypatch):
+    from fragua import config
+    monkeypatch.setattr(config, "BUILDS", tmp_path)
+    nombre = "sacro (prueba) ñ"
+    url = f"/api/builds/{nombre}"
+    pk = {"nombre": nombre, "peticion": {"clase": "sacrogrito", "nivel": 200}, "build": {"objetos": {}}}
+    assert cliente.put(f"{url}/notas", json={"notas": "x"}).status_code == 404
+    assert cliente.post("/api/builds", json=pk).status_code == 200
+    assert cliente.get("/api/builds").json()["builds"][0]["con_notas"] is False
+    assert cliente.put(f"{url}/notas", json={"notas": "Línea 1\nLínea 2"}).status_code == 200
+    d = cliente.get(url).json()
+    assert d["notas"] == "Línea 1\nLínea 2" and d["peticion"] == pk["peticion"]      # lo demás no cambia
+    assert cliente.get("/api/builds").json()["builds"][0]["con_notas"] is True
